@@ -1,0 +1,32 @@
+{
+  "name": "TJ Sticktopia — Sticker Room",
+  "short_name": "TJ Sticktopia",
+  "description": "Peel it. Place it. Bring it to life. Endless cozy sticker room levels for kids 6+ and players of all ages.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFBF4",
+  "theme_color": "#9F7AEA",
+  "categories": ["games", "kids", "entertainment", "creativity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

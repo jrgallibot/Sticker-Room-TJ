@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+:root {
+  --color-cream: #FFFBF4;
+  --color-lavender: #C4B5FD;
+  --color-lavender-deep: #9F7AEA;
+  --color-pink: #F9A8D4;
+  --color-pink-deep: #F472B6;
+  --color-sky: #7DD3FC;
+  --color-mint: #6EE7B7;
+  --color-yellow: #FDE047;
+  --color-ink: #3B2354;
+  --color-outline: #5B425E;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    font-family: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, sans-serif;
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+    letter-spacing: 0.01em;
+  }
+}
+
+/* Soft studio wash behind the big sticker room, inspired by My Sticker Room's cozy cream canvas */
+.room-studio {
+  background-color: #FFF8EC;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.85) 0%, transparent 62%),
+    radial-gradient(rgba(232, 188, 146, 0.2) 2.2px, transparent 2.2px),
+    radial-gradient(rgba(244, 168, 212, 0.16) 1.6px, transparent 1.6px);
+  background-size: 100% 100%, 38px 38px, 38px 38px;
+  background-position: 0 0, 0 0, 19px 19px;
+}
+
+/* Warm sticker-sheet paper backing for the bottom tray */
+.sticker-tray-paper {
+  background-color: #FCE3C3;
+  background-image:
+    radial-gradient(rgba(217, 155, 102, 0.18) 2px, transparent 2px);
+  background-size: 28px 28px;
+}
+
+/* Subtle kawaii paw & sparkle wallpaper background inspired by cozy sticker rooms */
+.bg-sticktopia-pattern {
+  background-color: #FFFBF4;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(196, 181, 253, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 80% 15%, rgba(249, 168, 212, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 75% 85%, rgba(125, 211, 252, 0.2) 0%, transparent 45%),
+    radial-gradient(circle at 18% 82%, rgba(253, 224, 71, 0.2) 0%, transparent 40%),
+    radial-gradient(rgba(159, 122, 234, 0.08) 2px, transparent 2px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 34px 34px;
+}
+
+/* Kawaii tactile card with crisp outline & playful shadow */
+.kawaii-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 2.5px solid #5B425E;
+  border-radius: 1.5rem;
+  box-shadow: 0 6px 0 rgba(91, 66, 94, 0.16), 0 12px 24px rgba(159, 122, 234, 0.12);
+}
+
+.kawaii-btn {
+  border: 2.5px solid #5B425E;
+  border-radius: 1.15rem;
+  box-shadow: 0 4px 0 #5B425E;
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.kawaii-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #5B425E;
+}
+
+.kawaii-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #5B425E;
+}
+
+.kawaii-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Authentic crisp white vinyl die-cut sticker rim + cozy drop shadow */
+.sticker-diecut {
+  filter: drop-shadow(1.5px 0 0 #ffffff)
+    drop-shadow(-1.5px 0 0 #ffffff)
+    drop-shadow(0 1.5px 0 #ffffff)
+    drop-shadow(0 -1.5px 0 #ffffff)
+    drop-shadow(0 4px 5px rgba(74, 53, 78, 0.2));
+}
+
+/* Flush wall-mounted die-cut rim with tight paper-on-wall shadow */
+.sticker-diecut-wall {
+  filter: drop-shadow(1.3px 0 0 #ffffff)
+    drop-shadow(-1.3px 0 0 #ffffff)
+    drop-shadow(0 1.3px 0 #ffffff)
+    drop-shadow(0 -1.3px 0 #ffffff)
+    drop-shadow(0 1.5px 2px rgba(74, 53, 78, 0.16));
+}
+
+.sticker-diecut-lg {
+  filter: drop-shadow(2px 0 0 #ffffff)
+    drop-shadow(-2px 0 0 #ffffff)
+    drop-shadow(0 2px 0 #ffffff)
+    drop-shadow(0 -2px 0 #ffffff)
+    drop-shadow(0 7px 10px rgba(74, 53, 78, 0.24));
+}
+
+/* Living Sticker Animations */
+@keyframes sticker-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes sticker-bounce {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  35% { transform: translateY(-10px) scaleY(1.04); }
+  65% { transform: translateY(0) scaleY(0.95); }
+}
+
+@keyframes sticker-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
+@keyframes sticker-sparkle {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.08); filter: brightness(1.14); }
+}
+
+@keyframes sticker-bloom {
+  0%, 100% { transform: scale(0.96) rotate(-2deg); }
+  50% { transform: scale(1.07) rotate(2deg); }
+}
+
+@keyframes sticker-dance {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-6px) rotate(-7deg) scale(1.03); }
+  50% { transform: translateY(0) rotate(0deg) scale(0.97); }
+  75% { transform: translateY(-6px) rotate(7deg) scale(1.03); }
+}
+
+@keyframes sticker-rain {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(4px) translateX(2px); }
+}
+
+@keyframes sticker-sway {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+
+@keyframes sticker-hop {
+  0%, 80%, 100% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(-14px) scale(1.05, 0.96); }
+  40% { transform: translateY(0) scale(0.95, 1.05); }
+}
+
+@keyframes sticker-sleep {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.04, 0.95); }
+}
+
+@keyframes sticker-roar {
+  0%, 75%, 100% { transform: scale(1) rotate(0deg); }
+  82% { transform: scale(1.1) rotate(-4deg); }
+  90% { transform: scale(1.08) rotate(4deg); }
+}
+
+.anim-float { animation: sticker-float 3s ease-in-out infinite; }
+.anim-bounce { animation: sticker-bounce 2.2s ease-in-out infinite; }
+.anim-wiggle { animation: sticker-wiggle 2.4s ease-in-out infinite; }
+.anim-sparkle { animation: sticker-sparkle 2s ease-in-out infinite; }
+.anim-bloom { animation: sticker-bloom 3.2s ease-in-out infinite; }
+.anim-dance { animation: sticker-dance 1.8s ease-in-out infinite; }
+.anim-rain { animation: sticker-rain 2.6s ease-in-out infinite; }
+.anim-sway { animation: sticker-sway 3.4s ease-in-out infinite; transform-origin: bottom center; }
+.anim-hop { animation: sticker-hop 2.4s ease-in-out infinite; }
+.anim-sleep { animation: sticker-sleep 3.6s ease-in-out infinite; }
+.anim-roar { animation: sticker-roar 3.2s ease-in-out infinite; }
+
+/* Respect Reduced Motion both from OS and in-app setting */
+.reduced-motion .anim-float,
+.reduced-motion .anim-bounce,
+.reduced-motion .anim-wiggle,
+.reduced-motion .anim-sparkle,
+.reduced-motion .anim-bloom,
+.reduced-motion .anim-dance,
+.reduced-motion .anim-rain,
+.reduced-motion .anim-sway,
+.reduced-motion .anim-hop,
+.reduced-motion .anim-sleep,
+.reduced-motion .anim-roar {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float, .anim-bounce, .anim-wiggle, .anim-sparkle, .anim-bloom,
+  .anim-dance, .anim-rain, .anim-sway, .anim-hop, .anim-sleep, .anim-roar {
+    animation: none !important;
+  }
+}
+
+.high-contrast {
+  --color-ink: #1A0B2E;
+  --color-outline: #1A0B2E;
+}
+
+/* Prevent iOS Safari / iPadOS long-press image callout & text selection on game stickers */
+.touch-sticker {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Custom soft scrollbars for sticker trays */
+.kawaii-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.kawaii-scroll::-webkit-scrollbar-track {
+  background: rgba(196, 181, 253, 0.2);
+  border-radius: 999px;
+}
+
+.kawaii-scroll::-webkit-scrollbar-thumb {
+  background: rgba(159, 122, 234, 0.5);
+  border-radius: 999px;
+}
+
+.kawaii-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(159, 122, 234, 0.75);
+}
