@@ -19,8 +19,8 @@ export interface RoomPoint {
   y: number;
 }
 
-/** Tight window around the room shell so the cutaway walls & floor fill the stage BIG and crisp. */
-export const ROOM_VIEW = { x: 92, y: 34, width: 816, height: 626 } as const;
+/** Crisp big framing around the room shell so the cutaway house fills the stage large and unclipped. */
+export const ROOM_VIEW = { x: 84, y: 30, width: 832, height: 636 } as const;
 
 export const ROOM_ASPECT = ROOM_VIEW.width / ROOM_VIEW.height;
 
@@ -263,6 +263,69 @@ export function clampStickerToSurface(
   const t = clampRange(snapParam(fuv.b, snap), 0.09, 0.91);
   const pt = floorPoint(s, t);
   return { x: Math.round(pt.x), y: Math.round(pt.y), surface: 'floor' };
+}
+
+export type DecorationPlacementKind = 'wall' | 'rug' | 'floor' | 'tabletop';
+
+/**
+ * Places any decoration accurately onto its natural isometric surface right where the player drops it:
+ * - 'wall' items stick flush onto either the Left Wall (-22.98°) or Right Wall (+22.98°), staying above the baseboard.
+ * - 'rug' items stay centered flat on the isometric floor diamond.
+ * - 'floor' and 'tabletop' items anchor by their base/feet (y + height * 0.36) inside the floor diamond,
+ *   so beds, desks, wardrobes, sofas, and counters push flush right against the baseboards accurately!
+ */
+export function placeDecorationAccurately(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  kind: DecorationPlacementKind
+): RoomPoint & { surface: RoomSurface } {
+  if (kind === 'wall') {
+    const targetWall: 'left-wall' | 'right-wall' = x < 500 ? 'left-wall' : 'right-wall';
+    const uv = targetWall === 'left-wall' ? leftUV(x, y) : rightUV(x, y);
+    const halfU = Math.min(0.42, (width * 0.5) / 382);
+    const halfV = Math.min(0.4, (height * 0.5) / 242);
+    const u = clampRange(uv.a, halfU + 0.03, 1 - halfU - 0.03);
+    const v = clampRange(uv.b, halfV + 0.05, 1 - halfV - 0.1);
+    const pt = targetWall === 'left-wall' ? leftPoint(u, v) : rightPoint(u, v);
+    return { x: Math.round(pt.x), y: Math.round(pt.y), surface: targetWall };
+  }
+
+  if (kind === 'rug') {
+    const fuv = floorUV(x, y);
+    const padS = clampRange((width * 0.22) / 382, 0.14, 0.32);
+    const padT = clampRange((height * 0.28) / 162, 0.14, 0.32);
+    const s = clampRange(fuv.a, padS, 1 - padS);
+    const t = clampRange(fuv.b, padT, 1 - padT);
+    const pt = floorPoint(s, t);
+    return { x: Math.round(pt.x), y: Math.round(pt.y), surface: 'floor' };
+  }
+
+  // Foot-anchored floor / tabletop placement: feet sit cleanly on the floor diamond,
+  // allowing furniture backs to stand flush against both walls!
+  const footOffsetY = height * 0.36;
+  const footY = y + footOffsetY;
+  const fuv = floorUV(x, footY);
+  const edgePad = kind === 'tabletop' ? 0.05 : clampRange((width * 0.18) / 382, 0.06, 0.14);
+  const s = clampRange(fuv.a, edgePad, 1 - edgePad);
+  const t = clampRange(fuv.b, edgePad, 1 - edgePad);
+  const clampedFoot = floorPoint(s, t);
+  return {
+    x: Math.round(clampedFoot.x),
+    y: Math.round(clampedFoot.y - footOffsetY),
+    surface: 'floor',
+  };
+}
+
+/** Checks if a room point is roughly inside the isometric room shell (walls or floor). */
+export function isInsideRoomShell(x: number, y: number): boolean {
+  const l = leftUV(x, y);
+  if (l.a >= -0.06 && l.a <= 1.06 && l.b >= -0.06 && l.b <= 1.06) return true;
+  const r = rightUV(x, y);
+  if (r.a >= -0.06 && r.a <= 1.06 && r.b >= -0.06 && r.b <= 1.06) return true;
+  const f = floorUV(x, y);
+  return f.a >= -0.08 && f.a <= 1.08 && f.b >= -0.08 && f.b <= 1.08;
 }
 
 export function stickerFrameStyle(frame: {

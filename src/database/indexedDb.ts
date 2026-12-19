@@ -4,6 +4,7 @@ import type {
   ChallengeProgress,
   FusionDiscovery,
   LevelCompletionRecord,
+  LevelInProgressRecord,
   PlayerProfile,
   PlayerSettings,
   RoomData,
@@ -31,6 +32,7 @@ export interface PersistedGameSnapshot {
   highestUnlockedLevel?: number;
   activeLevelNumber?: number;
   levelCompletions?: Record<number, LevelCompletionRecord>;
+  levelProgress?: Record<number, LevelInProgressRecord>;
   savedAt: string;
 }
 

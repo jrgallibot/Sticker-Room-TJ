@@ -1,4 +1,5 @@
 import type { StickerDefinition } from '@/types';
+import { INK, isoBox, isoFloorOval, isoLine, isoPoly, isoPt } from './isoSvg';
 
 /** Helper wraps inner kawaii SVG art with a crisp 128x128 viewBox */
 const svg = (inner: string) =>
@@ -305,188 +306,175 @@ export const CORE_STICKERS: StickerDefinition[] = [
     `),
   },
 
-  // ================= FURNITURE =================
+  // ================= FURNITURE (TRUE 3D ISOMETRIC PERSPECTIVE) =================
   {
     id: 'lavender-armchair',
     name: 'Lavender Armchair',
-    description: 'A plush purple sofa chair with a sunshine star cushion.',
+    description: 'A plush 3D isometric purple sofa chair with a cozy cushion.',
     category: 'furniture',
     rarity: 'common',
-    defaultWidth: 132,
-    defaultHeight: 122,
+    defaultWidth: 136,
+    defaultHeight: 124,
     unlockRequirement: { type: 'starter' },
     animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'pop', reactionEmoji: '🛋️', reactionText: 'So comfy!' },
     fusionTags: ['furniture', 'cozy', 'purple'],
     themeCompatibility: ['dream-bedroom', 'fantasy-castle', 'candy-world'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="30" y="96" width="12" height="18" rx="4" fill="#A78BFA"/>
-        <rect x="86" y="96" width="12" height="18" rx="4" fill="#A78BFA"/>
-        <path d="M24,48 C24,24 44,18 64,22 C84,18 104,24 104,48 L104,94 L24,94 Z" fill="#C4B5FD"/>
-        <rect x="14" y="54" width="22" height="44" rx="11" fill="#A78BFA"/>
-        <rect x="92" y="54" width="22" height="44" rx="11" fill="#A78BFA"/>
-        <rect x="28" y="68" width="72" height="32" rx="12" fill="#DDD6FE"/>
-        <path d="M64,34 L69,46 L82,48 L72,56 L75,68 L64,62 L53,68 L56,56 L46,48 L59,46 Z" fill="#FDE047"/>
-        <circle cx="64" cy="53" r="4" fill="#F9A8D4" stroke="none"/>
-      </g>
+      ${isoBox(-20, -20, 0, 8, 8, 8, { top: '#8B5CF6', left: '#7C3AED', right: '#6D28D9' }, 64, 92)}
+      ${isoBox(12, -20, 0, 8, 8, 8, { top: '#8B5CF6', left: '#7C3AED', right: '#6D28D9' }, 64, 92)}
+      ${isoBox(-20, 12, 0, 8, 8, 8, { top: '#8B5CF6', left: '#7C3AED', right: '#6D28D9' }, 64, 92)}
+      ${isoBox(12, 12, 0, 8, 8, 8, { top: '#8B5CF6', left: '#7C3AED', right: '#6D28D9' }, 64, 92)}
+      ${isoBox(-22, -22, 8, 12, 44, 42, { top: '#DDD6FE', left: '#C4B5FD', right: '#A78BFA' }, 64, 92)}
+      ${isoBox(-22, -22, 8, 44, 11, 28, { top: '#DDD6FE', left: '#C4B5FD', right: '#A78BFA' }, 64, 92)}
+      ${isoBox(-10, -11, 8, 32, 26, 18, { top: '#EDE9FE', left: '#C4B5FD', right: '#A78BFA' }, 64, 92)}
+      ${isoBox(-22, 11, 8, 44, 11, 28, { top: '#DDD6FE', left: '#C4B5FD', right: '#A78BFA' }, 64, 92)}
+      ${isoBox(-9, -7, 25, 11, 16, 14, { top: '#FEF08A', left: '#FDE047', right: '#FBBF24' }, 64, 92)}
     `),
   },
   {
     id: 'cloud-bed',
     name: 'Dreamy Cloud Bed',
-    description: 'A fluffy pink-and-lavender bed for sweet starry dreams.',
+    description: 'A cozy 3D isometric pastel bed with plump pillows and soft quilt.',
     category: 'furniture',
     rarity: 'common',
-    defaultWidth: 158,
-    defaultHeight: 126,
+    defaultWidth: 176,
+    defaultHeight: 142,
     unlockRequirement: { type: 'starter' },
     animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'purr', reactionEmoji: '💤', reactionText: 'Sweet dreams~' },
     fusionTags: ['bed', 'furniture', 'cozy'],
     themeCompatibility: ['dream-bedroom', 'candy-world', 'fantasy-castle'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M18,52 C18,34 36,28 46,36 C54,24 74,24 82,36 C92,28 110,34 110,52 L110,74 L18,74 Z" fill="#FFFBF4"/>
-        <rect x="14" y="60" width="100" height="44" rx="14" fill="#F9A8D4"/>
-        <rect x="24" y="52" width="34" height="20" rx="9" fill="#E9D5FF"/>
-        <rect x="66" y="52" width="34" height="20" rx="9" fill="#FEF08A"/>
-        <path d="M14,76 Q38,88 64,76 Q90,88 114,76 L114,96 Q64,108 14,96 Z" fill="#F472B6"/>
-        <rect x="20" y="102" width="12" height="14" rx="4" fill="#C4B5FD"/>
-        <rect x="96" y="102" width="12" height="14" rx="4" fill="#C4B5FD"/>
-      </g>
+      ${isoBox(-30, -24, 0, 62, 48, 12, { top: '#E8B88A', left: '#D49A6A', right: '#B87B4C' }, 64, 90)}
+      ${isoBox(-32, -26, 10, 10, 52, 34, { top: '#F5CCA0', left: '#E5B07E', right: '#C98C5B' }, 64, 90)}
+      ${isoBox(-22, -22, 12, 52, 44, 12, { top: '#FFFDF7', left: '#F5EFE6', right: '#E7DDD2' }, 64, 90)}
+      ${isoBox(-4, -23, 13, 35, 46, 13, { top: '#FBCFE8', left: '#F9A8D4', right: '#F472B6' }, 64, 90)}
+      ${isoLine([6, -23, 26], [6, 23, 26], { stroke: '#F472B6', strokeWidth: 2, ox: 64, oy: 90 })}
+      ${isoLine([18, -23, 26], [18, 23, 26], { stroke: '#F472B6', strokeWidth: 2, ox: 64, oy: 90 })}
+      ${isoBox(-20, -18, 24, 14, 16, 7, { top: '#FEF9C3', left: '#FDE68A', right: '#FCD34D' }, 64, 90)}
+      ${isoBox(-20, 2, 24, 14, 16, 7, { top: '#E9D5FF', left: '#DDD6FE', right: '#C4B5FD' }, 64, 90)}
     `),
   },
   {
     id: 'cozy-desk',
     name: 'Crafty Study Desk',
-    description: 'A sunny pastel desk ready for drawing stickers and writing stories.',
+    description: 'A 3D isometric wooden study desk with pastel drawers & notebook.',
     category: 'furniture',
     rarity: 'common',
-    defaultWidth: 142,
-    defaultHeight: 112,
+    defaultWidth: 156,
+    defaultHeight: 126,
     unlockRequirement: { type: 'starter' },
     animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'pop', reactionEmoji: '✏️', reactionText: 'Time to create!' },
     fusionTags: ['desk', 'furniture', 'craft'],
     themeCompatibility: ['dream-bedroom', 'toy-city', 'robot-laboratory'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="20" y="52" width="14" height="60" rx="5" fill="#7DD3FC"/>
-        <rect x="94" y="52" width="14" height="60" rx="5" fill="#7DD3FC"/>
-        <rect x="74" y="54" width="34" height="44" rx="6" fill="#BAE6FD"/>
-        <line x1="84" y1="70" x2="98" y2="70" stroke-width="3.5"/>
-        <line x1="84" y1="86" x2="98" y2="86" stroke-width="3.5"/>
-        <rect x="12" y="42" width="104" height="18" rx="8" fill="#FDBA74"/>
-        <rect x="28" y="22" width="20" height="20" rx="4" fill="#F9A8D4"/>
-        <line x1="34" y1="14" x2="34" y2="22" stroke="#FDE047" stroke-width="4"/>
-        <line x1="42" y1="12" x2="42" y2="22" stroke="#6EE7B7" stroke-width="4"/>
-      </g>
+      ${isoBox(-22, -28, 0, 7, 7, 34, { top: '#F5CCA0', left: '#E5B07E', right: '#C98C5B' }, 64, 92)}
+      ${isoBox(15, -28, 0, 7, 7, 34, { top: '#F5CCA0', left: '#E5B07E', right: '#C98C5B' }, 64, 92)}
+      ${isoBox(-22, 8, 0, 44, 22, 34, { top: '#FDE68A', left: '#BAE6FD', right: '#7DD3FC' }, 64, 92)}
+      ${isoLine([22, 12, 22], [22, 26, 22], { stroke: INK, strokeWidth: 2, ox: 64, oy: 92 })}
+      ${isoLine([22, 12, 11], [22, 26, 11], { stroke: INK, strokeWidth: 2, ox: 64, oy: 92 })}
+      ${isoBox(-24, -30, 34, 48, 62, 7, { top: '#FDE2B8', left: '#F5B971', right: '#DC9A52' }, 64, 92)}
+      ${isoBox(-12, -16, 41, 18, 22, 3, { top: '#FFFDF7', left: '#F9A8D4', right: '#F472B6' }, 64, 92)}
+      ${isoBox(-14, 14, 41, 10, 10, 11, { top: '#F9A8D4', left: '#F472B6', right: '#DB2777' }, 64, 92)}
     `),
   },
   {
     id: 'pastel-wardrobe',
     name: 'Pastel Wardrobe',
-    description: 'A sky-blue closet with sunny drawers for cute outfits.',
+    description: 'A tall 3D isometric closet with pastel doors and warm drawers.',
     category: 'furniture',
     rarity: 'common',
-    defaultWidth: 112,
-    defaultHeight: 142,
+    defaultWidth: 130,
+    defaultHeight: 158,
     unlockRequirement: { type: 'starter' },
     animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'pop', reactionEmoji: '👗', reactionText: 'Dress-up time!' },
     fusionTags: ['furniture', 'closet'],
     themeCompatibility: ['dream-bedroom', 'toy-city', 'fantasy-castle'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="24" y="16" width="80" height="96" rx="14" fill="#BAE6FD"/>
-        <rect x="32" y="26" width="30" height="54" rx="6" fill="#FDBA74"/>
-        <rect x="66" y="26" width="30" height="54" rx="6" fill="#FDBA74"/>
-        <circle cx="56" cy="54" r="3.5" fill="#FFFBF4"/>
-        <circle cx="72" cy="54" r="3.5" fill="#FFFBF4"/>
-        <rect x="32" y="86" width="64" height="18" rx="5" fill="#FDE047"/>
-        <line x1="56" y1="95" x2="72" y2="95" stroke-width="3.5"/>
-        <rect x="30" y="112" width="12" height="8" rx="3" fill="#7DD3FC"/>
-        <rect x="86" y="112" width="12" height="8" rx="3" fill="#7DD3FC"/>
-      </g>
+      ${isoBox(-16, -24, 0, 34, 48, 8, { top: '#CBD5E1', left: '#94A3B8', right: '#64748B' }, 64, 100)}
+      ${isoBox(-16, -24, 8, 34, 48, 72, { top: '#F0F9FF', left: '#E0F2FE', right: '#BAE6FD' }, 64, 100)}
+      ${isoPoly([[18, -21, 24], [18, -2, 24], [18, -2, 74], [18, -21, 74]], '#FDE2B8', { ox: 64, oy: 100, strokeWidth: 2.2 })}
+      ${isoPoly([[18, 2, 24], [18, 21, 24], [18, 21, 74], [18, 2, 74]], '#FDE2B8', { ox: 64, oy: 100, strokeWidth: 2.2 })}
+      ${isoPoly([[18, -21, 10], [18, 21, 10], [18, 21, 21], [18, -21, 21]], '#FEF08A', { ox: 64, oy: 100, strokeWidth: 2.2 })}
+      ${isoLine([18, -5, 48], [18, -5, 55], { stroke: INK, strokeWidth: 2.4, ox: 64, oy: 100 })}
+      ${isoLine([18, 5, 48], [18, 5, 55], { stroke: INK, strokeWidth: 2.4, ox: 64, oy: 100 })}
+      ${isoLine([18, -6, 15], [18, 6, 15], { stroke: INK, strokeWidth: 2.2, ox: 64, oy: 100 })}
     `),
   },
   {
     id: 'mini-bookshelf',
     name: 'Story Bookshelf',
-    description: 'Packed with pastel storybooks and a tiny potted sprout.',
+    description: 'A 3D isometric wooden bookcase filled with colorful storybooks.',
     category: 'furniture',
     rarity: 'common',
-    defaultWidth: 118,
-    defaultHeight: 132,
+    defaultWidth: 128,
+    defaultHeight: 144,
     unlockRequirement: { type: 'starter' },
     animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'sparkle', reactionEmoji: '📚', reactionText: 'Story time!' },
     fusionTags: ['furniture', 'book', 'story'],
     themeCompatibility: ['dream-bedroom', 'magical-forest', 'fantasy-castle'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="22" y="20" width="84" height="96" rx="12" fill="#FEF3C7"/>
-        <line x1="22" y1="54" x2="106" y2="54" stroke-width="4"/>
-        <line x1="22" y1="86" x2="106" y2="86" stroke-width="4"/>
-        <rect x="30" y="28" width="12" height="26" rx="3" fill="#F9A8D4"/>
-        <rect x="44" y="32" width="12" height="22" rx="3" fill="#7DD3FC"/>
-        <rect x="58" y="26" width="12" height="28" rx="3" fill="#C4B5FD"/>
-        <rect x="74" y="34" width="12" height="20" rx="3" fill="#6EE7B7"/>
-        <rect x="34" y="60" width="14" height="26" rx="3" fill="#FDE047"/>
-        <rect x="50" y="62" width="14" height="24" rx="3" fill="#FDBA74"/>
-        <rect x="72" y="64" width="24" height="22" rx="4" fill="#DDD6FE"/>
-        <rect x="30" y="92" width="32" height="18" rx="4" fill="#FBCFE8"/>
-        <rect x="66" y="92" width="32" height="18" rx="4" fill="#BAE6FD"/>
-      </g>
+      ${isoBox(-14, -24, 0, 28, 48, 68, { top: '#FDE6B8', left: '#E5B07E', right: '#C98C5B' }, 64, 98)}
+      ${isoPoly([[14, -20, 44], [14, 20, 44], [14, 20, 62], [14, -20, 62]], '#925E3B', { ox: 64, oy: 98, strokeWidth: 2 })}
+      ${isoPoly([[14, -20, 24], [14, 20, 24], [14, 20, 40], [14, -20, 40]], '#925E3B', { ox: 64, oy: 98, strokeWidth: 2 })}
+      ${isoPoly([[14, -20, 5], [14, 20, 5], [14, 20, 20], [14, -20, 20]], '#925E3B', { ox: 64, oy: 98, strokeWidth: 2 })}
+      ${isoPoly([[14, -18, 44], [14, -10, 44], [14, -10, 60], [14, -18, 60]], '#F472B6', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, -10, 44], [14, -2, 44], [14, -2, 57], [14, -10, 57]], '#7DD3FC', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, -2, 44], [14, 6, 44], [14, 6, 61], [14, -2, 61]], '#FDE047', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, 6, 44], [14, 15, 44], [14, 15, 58], [14, 6, 58]], '#6EE7B7', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, -17, 24], [14, -6, 24], [14, -6, 38], [14, -17, 38]], '#C4B5FD', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, -6, 24], [14, 4, 24], [14, 4, 36], [14, -6, 36]], '#FDBA74', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, 6, 24], [14, 18, 24], [14, 18, 37], [14, 6, 37]], '#FBCFE8', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, -16, 5], [14, 0, 5], [14, 0, 17], [14, -16, 17]], '#BAE6FD', { ox: 64, oy: 98, strokeWidth: 1.8 })}
+      ${isoPoly([[14, 2, 5], [14, 17, 5], [14, 17, 17], [14, 2, 17]], '#FEF08A', { ox: 64, oy: 98, strokeWidth: 1.8 })}
     `),
   },
   {
     id: 'bubble-bathtub',
     name: 'Bubble Bathtub',
-    description: 'A clawfoot pastel tub overflowing with shimmery bubbles.',
+    description: 'A 3D isometric clawfoot tub overflowing with fluffy soap bubbles.',
     category: 'furniture',
     rarity: 'uncommon',
-    defaultWidth: 148,
-    defaultHeight: 118,
+    defaultWidth: 162,
+    defaultHeight: 132,
     unlockRequirement: { type: 'starter' },
-    animation: { defaultAnimation: 'sparkle', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'pop', reactionEmoji: '🫧', reactionText: 'Splish splash!' },
     fusionTags: ['water', 'bath', 'furniture', 'bubbles'],
     themeCompatibility: ['dream-bedroom', 'underwater-kingdom', 'ocean-paradise'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <circle cx="42" cy="48" r="14" fill="#E0F2FE"/>
-        <circle cx="62" cy="42" r="16" fill="#FFFFFF"/>
-        <circle cx="84" cy="48" r="14" fill="#BAE6FD"/>
-        <circle cx="72" cy="24" r="6" fill="#E0F2FE"/>
-        <circle cx="52" cy="22" r="5" fill="#FFFFFF"/>
-        <path d="M16,58 L112,58 L104,92 C100,104 86,108 64,108 C42,108 28,104 24,92 Z" fill="#FFFBF4"/>
-        <rect x="12" y="52" width="104" height="12" rx="6" fill="#DDD6FE"/>
-        <circle cx="34" cy="112" r="6" fill="#FDE047"/>
-        <circle cx="94" cy="112" r="6" fill="#FDE047"/>
-      </g>
+      ${isoBox(-24, -18, 0, 8, 8, 8, { top: '#FDE047', left: '#FBBF24', right: '#D97706' }, 64, 92)}
+      ${isoBox(20, -18, 0, 8, 8, 8, { top: '#FDE047', left: '#FBBF24', right: '#D97706' }, 64, 92)}
+      ${isoBox(-24, 12, 0, 8, 8, 8, { top: '#FDE047', left: '#FBBF24', right: '#D97706' }, 64, 92)}
+      ${isoBox(20, 12, 0, 8, 8, 8, { top: '#FDE047', left: '#FBBF24', right: '#D97706' }, 64, 92)}
+      ${isoBox(-26, -20, 6, 56, 40, 26, { top: '#E0F2FE', left: '#FFFDF7', right: '#E2E8F0' }, 64, 92)}
+      ${isoPoly([[-21, -15, 32], [25, -15, 32], [25, 15, 32], [-21, 15, 32]], '#BAE6FD', { ox: 64, oy: 92, strokeWidth: 2 })}
+      <circle cx="${isoPt(-10, -4, 34, 64, 92).x}" cy="${isoPt(-10, -4, 34, 64, 92).y}" r="11" fill="#FFFFFF" stroke="${INK}" stroke-width="2.4"/>
+      <circle cx="${isoPt(4, 2, 37, 64, 92).x}" cy="${isoPt(4, 2, 37, 64, 92).y}" r="13" fill="#F0F9FF" stroke="${INK}" stroke-width="2.4"/>
+      <circle cx="${isoPt(16, -2, 34, 64, 92).x}" cy="${isoPt(16, -2, 34, 64, 92).y}" r="10" fill="#FFFFFF" stroke="${INK}" stroke-width="2.4"/>
     `),
   },
   {
     id: 'fluffy-rug',
-    name: 'Fluffy Cloud Rug',
-    description: 'A soft scalloped lavender rug with a cute heart in the center.',
+    name: 'Fluffy Woven Rug',
+    description: 'A cozy flat isometric rug lying flush on the floor planks.',
     category: 'furniture',
     rarity: 'common',
-    defaultWidth: 164,
-    defaultHeight: 96,
+    defaultWidth: 204,
+    defaultHeight: 118,
     unlockRequirement: { type: 'starter' },
     animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'pop', reactionEmoji: '💜', reactionText: 'So soft!' },
     fusionTags: ['rug', 'furniture', 'cozy'],
     themeCompatibility: ['dream-bedroom', 'candy-world', 'toy-city'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <ellipse cx="64" cy="68" rx="54" ry="30" fill="#E9D5FF"/>
-        <ellipse cx="64" cy="68" rx="40" ry="20" fill="#FBCFE8" stroke-dasharray="6 4"/>
-        <path d="M64,78 C52,68 48,60 56,57 C61,55 64,60 64,62 C64,60 67,55 72,57 C80,60 76,68 64,78 Z" fill="#F472B6"/>
-      </g>
+      ${isoFloorOval(0, 0, 52, 46, '#E9D5FF', { ox: 64, oy: 66, strokeWidth: 2.8 })}
+      ${isoFloorOval(0, 0, 40, 35, '#FCE7F3', { ox: 64, oy: 66, strokeWidth: 2.2 })}
+      ${isoFloorOval(0, 0, 24, 20, '#FFFDF7', { ox: 64, oy: 66, strokeWidth: 2 })}
     `),
   },
 
@@ -602,24 +590,28 @@ export const CORE_STICKERS: StickerDefinition[] = [
   {
     id: 'potted-monstera',
     name: 'Heart Pot Plant',
-    description: 'A cozy green houseplant in a lavender heart pot.',
+    description: 'A cozy green houseplant in a shaded pastel ceramic pot.',
     category: 'nature',
     rarity: 'common',
-    defaultWidth: 92,
-    defaultHeight: 110,
+    defaultWidth: 86,
+    defaultHeight: 98,
     unlockRequirement: { type: 'starter' },
-    animation: { defaultAnimation: 'sway', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'bloom', reactionEmoji: '🌱', reactionText: 'Fresh & green!' },
     fusionTags: ['plant', 'nature', 'decor'],
     themeCompatibility: ['dream-bedroom', 'jungle-adventure', 'dinosaur-island'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <ellipse cx="44" cy="48" rx="16" ry="26" transform="rotate(-28 44 48)" fill="#34D399"/>
-        <ellipse cx="84" cy="48" rx="16" ry="26" transform="rotate(28 84 48)" fill="#34D399"/>
-        <ellipse cx="64" cy="40" rx="16" ry="28" fill="#6EE7B7"/>
-        <path d="M34,68 L94,68 L86,112 L42,112 Z" fill="#C4B5FD"/>
-        <rect x="28" y="62" width="72" height="12" rx="6" fill="#DDD6FE"/>
-        <path d="M64,100 C54,92 52,85 58,83 C62,82 64,86 64,88 C64,86 66,82 70,83 C76,85 74,92 64,100 Z" fill="#FFFBF4" stroke="none"/>
+      <ellipse cx="64" cy="108" rx="30" ry="11" fill="#5C4346" opacity="0.14"/>
+      <g stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M40,66 L88,66 L81,106 C76,112 52,112 47,106 Z" fill="#C4B5FD"/>
+        <path d="M64,66 L88,66 L81,106 C76,111 64,112 64,112 Z" fill="#A78BFA" stroke="none" opacity="0.45"/>
+        <ellipse cx="64" cy="66" rx="28" ry="10" fill="#DDD6FE"/>
+        <ellipse cx="64" cy="65" rx="21" ry="6" fill="#92400E" stroke="none"/>
+        <path d="M64,65 Q52,44 34,42 Q26,56 46,64 Z" fill="#34D399"/>
+        <path d="M64,65 Q76,44 94,42 Q102,56 82,64 Z" fill="#10B981"/>
+        <path d="M64,64 Q44,26 52,16 Q68,20 66,64 Z" fill="#6EE7B7"/>
+        <path d="M64,64 Q84,26 76,18 Q62,24 64,64 Z" fill="#34D399"/>
+        <path d="M64,98 C56,91 54,85 59,83 C62,82 64,86 64,87 C64,86 66,82 69,83 C74,85 72,91 64,98 Z" fill="#FFFBF4" stroke="none"/>
       </g>
     `),
   },
@@ -847,50 +839,48 @@ export const CORE_STICKERS: StickerDefinition[] = [
   {
     id: 'treasure-chest',
     name: 'Treasure Chest',
-    description: 'Bursting with golden coins and rainbow jewels.',
+    description: 'A 3D isometric treasure chest with golden clasp.',
     category: 'magic',
     rarity: 'rare',
-    defaultWidth: 118,
-    defaultHeight: 102,
+    defaultWidth: 102,
+    defaultHeight: 92,
     unlockRequirement: { type: 'stars', cost: 15, hint: 'Earn 15 stars to unlock!' },
-    animation: { defaultAnimation: 'sparkle', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'sparkle', reactionEmoji: '🪙', reactionText: 'Treasure found!' },
     fusionTags: ['treasure', 'royal', 'magic'],
     themeCompatibility: ['dinosaur-island', 'underwater-kingdom', 'fantasy-castle'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M22,52 C22,28 42,22 64,22 C86,22 106,28 106,52 Z" fill="#FDBA74"/>
-        <rect x="20" y="52" width="88" height="54" rx="10" fill="#FB923C"/>
-        <rect x="20" y="48" width="88" height="12" rx="4" fill="#FDE047"/>
-        <rect x="54" y="46" width="20" height="24" rx="5" fill="#FEF08A"/>
-        <circle cx="64" cy="58" r="4" fill="#5B425E" stroke="none"/>
-      </g>
+      ${isoBox(-18, -28, 0, 36, 56, 28, { top: '#FDBA74', left: '#EA9153', right: '#C97038' }, 64, 92)}
+      ${isoBox(-20, -30, 26, 40, 60, 14, { top: '#FED7AA', left: '#FDBA74', right: '#EA9153' }, 64, 92)}
+      ${isoBox(-20, -30, 24, 40, 60, 4, { top: '#FEF08A', left: '#FDE047', right: '#EAB308' }, 64, 92)}
+      ${isoBox(16, -6, 16, 6, 12, 14, { top: '#FEF08A', left: '#FDE047', right: '#EAB308' }, 64, 92)}
     `),
   },
 
-  // ================= SWEETS & FUN =================
+  // ================= SWEETS & FUN (REALISTIC TABLETOP SCALE) =================
   {
     id: 'berry-cupcake',
     name: 'Berry Cupcake',
-    description: 'Swirly strawberry frosting topped with a sweet blueberry.',
+    description: 'Swirly strawberry cupcake served on a cute pastel plate.',
     category: 'sweets',
     rarity: 'common',
-    defaultWidth: 88,
-    defaultHeight: 98,
+    defaultWidth: 50,
+    defaultHeight: 54,
     unlockRequirement: { type: 'starter' },
-    animation: { defaultAnimation: 'bounce', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'giggle', reactionEmoji: '🧁', reactionText: 'Yummy~!' },
     fusionTags: ['cupcake', 'sweet', 'candy', 'food'],
     themeCompatibility: ['candy-world', 'dream-bedroom', 'toy-city'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M30,68 L98,68 L88,110 L40,110 Z" fill="#FDE68A"/>
-        <line x1="48" y1="68" x2="52" y2="110" stroke-width="2.5"/>
-        <line x1="64" y1="68" x2="64" y2="110" stroke-width="2.5"/>
-        <line x1="80" y1="68" x2="76" y2="110" stroke-width="2.5"/>
-        <path d="M22,70 C20,48 40,42 46,44 C48,26 80,26 82,44 C88,42 108,48 106,70 Z" fill="#F9A8D4"/>
-        <circle cx="64" cy="24" r="11" fill="#818CF8"/>
-        <circle cx="60" cy="21" r="3" fill="#FFFFFF" stroke="none"/>
+      <g stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="64" cy="102" rx="44" ry="15" fill="#FFFDF7"/>
+        <path d="M36,66 L92,66 L84,100 C78,104 50,104 44,100 Z" fill="#FDE68A"/>
+        <line x1="52" y1="68" x2="54" y2="99" stroke-width="2.2"/>
+        <line x1="64" y1="68" x2="64" y2="100" stroke-width="2.2"/>
+        <line x1="76" y1="68" x2="74" y2="99" stroke-width="2.2"/>
+        <path d="M28,68 C26,48 44,44 50,46 C52,28 76,28 78,46 C84,44 102,48 100,68 Z" fill="#F9A8D4"/>
+        <circle cx="64" cy="28" r="10" fill="#FB7185"/>
+        <circle cx="60" cy="25" r="2.8" fill="#FFFFFF" stroke="none"/>
       </g>
     `),
   },
@@ -900,71 +890,74 @@ export const CORE_STICKERS: StickerDefinition[] = [
     description: 'A happy cup of strawberry boba with chewy pearls.',
     category: 'sweets',
     rarity: 'common',
-    defaultWidth: 86,
-    defaultHeight: 112,
+    defaultWidth: 46,
+    defaultHeight: 58,
     unlockRequirement: { type: 'starter' },
-    animation: { defaultAnimation: 'wiggle', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'pop', reactionEmoji: '🧋', reactionText: 'Slurp!' },
     fusionTags: ['boba', 'sweet', 'drink', 'food'],
     themeCompatibility: ['candy-world', 'ocean-paradise', 'dream-bedroom'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="66" y="10" width="12" height="32" rx="4" transform="rotate(14 72 26)" fill="#6EE7B7"/>
-        <path d="M32,42 L96,42 L86,112 L42,112 Z" fill="#FBCFE8"/>
-        <rect x="26" y="34" width="76" height="12" rx="6" fill="#FFFFFF"/>
-        <circle cx="50" cy="96" r="6" fill="#5B425E" stroke="none"/>
-        <circle cx="64" cy="100" r="6" fill="#5B425E" stroke="none"/>
-        <circle cx="78" cy="95" r="6" fill="#5B425E" stroke="none"/>
-        <circle cx="54" cy="68" r="3.5" fill="#3B2354" stroke="none"/>
-        <circle cx="74" cy="68" r="3.5" fill="#3B2354" stroke="none"/>
-        <path d="M60,74 Q64,78 68,74" fill="none" stroke="#5B425E" stroke-width="2.5"/>
+      <g stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="66" y="10" width="11" height="30" rx="4" transform="rotate(14 72 25)" fill="#6EE7B7"/>
+        <path d="M36,42 L92,42 L84,108 C76,113 52,113 44,108 Z" fill="#FBCFE8"/>
+        <ellipse cx="64" cy="40" rx="32" ry="9" fill="#FFFDF7"/>
+        <circle cx="52" cy="96" r="5.5" fill="${INK}" stroke="none"/>
+        <circle cx="64" cy="100" r="5.5" fill="${INK}" stroke="none"/>
+        <circle cx="76" cy="95" r="5.5" fill="${INK}" stroke="none"/>
+        <circle cx="55" cy="68" r="3" fill="${INK}" stroke="none"/>
+        <circle cx="73" cy="68" r="3" fill="${INK}" stroke="none"/>
+        <path d="M60,74 Q64,78 68,74" fill="none" stroke="${INK}" stroke-width="2.4"/>
       </g>
     `),
   },
   {
     id: 'sprinkled-donut',
-    name: 'Sprinkle Donut',
-    description: 'Glazed with lavender frosting and rainbow sprinkles.',
+    name: 'Sprinkle Donut Plate',
+    description: 'Glazed lavender donut served neatly on a ceramic plate.',
     category: 'sweets',
     rarity: 'common',
-    defaultWidth: 94,
-    defaultHeight: 94,
+    defaultWidth: 54,
+    defaultHeight: 46,
     unlockRequirement: { type: 'starter' },
-    animation: { defaultAnimation: 'wiggle', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'giggle', reactionEmoji: '🍩', reactionText: 'Sweet!' },
     fusionTags: ['donut', 'sweet', 'candy', 'food'],
     themeCompatibility: ['candy-world', 'dream-bedroom'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <circle cx="64" cy="64" r="44" fill="#FDE68A"/>
-        <path d="M24,64 C24,38 44,20 64,20 C84,20 104,38 104,64 C96,72 86,62 78,68 C70,74 58,74 50,68 C42,62 32,72 24,64 Z" fill="#C4B5FD"/>
-        <circle cx="64" cy="64" r="15" fill="#FFFBF4"/>
-        <line x1="42" y1="36" x2="48" y2="40" stroke="#F472B6" stroke-width="4"/>
-        <line x1="82" y1="36" x2="88" y2="42" stroke="#FDE047" stroke-width="4"/>
-        <line x1="64" y1="30" x2="66" y2="38" stroke="#6EE7B7" stroke-width="4"/>
+      <g stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="64" cy="84" rx="50" ry="22" fill="#FFFDF7"/>
+        <ellipse cx="64" cy="82" rx="38" ry="15" fill="#F1F5F9" stroke="none"/>
+        <ellipse cx="64" cy="70" rx="34" ry="20" fill="#FDE68A"/>
+        <path d="M32,68 C34,48 94,48 96,68 C88,75 78,69 70,74 C60,78 52,70 42,74 Z" fill="#C4B5FD"/>
+        <ellipse cx="64" cy="66" rx="10" ry="6" fill="#F1F5F9"/>
+        <line x1="46" y1="58" x2="52" y2="61" stroke="#F472B6" stroke-width="3.5"/>
+        <line x1="76" y1="57" x2="82" y2="61" stroke="#FDE047" stroke-width="3.5"/>
+        <line x1="62" y1="53" x2="66" y2="57" stroke="#6EE7B7" stroke-width="3.5"/>
       </g>
     `),
   },
   {
     id: 'cozy-teacup',
     name: 'Heart Teacup',
-    description: 'Warm chamomile tea in a sky-blue mug with a heart.',
+    description: 'Warm chamomile tea in a sky-blue mug on a saucer.',
     category: 'sweets',
     rarity: 'common',
-    defaultWidth: 86,
-    defaultHeight: 86,
+    defaultWidth: 50,
+    defaultHeight: 48,
     unlockRequirement: { type: 'starter' },
     animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'pop', reactionEmoji: '☕', reactionText: 'Warm & cozy!' },
     fusionTags: ['tea', 'cozy', 'drink'],
     themeCompatibility: ['dream-bedroom', 'winter-wonderland', 'fantasy-castle'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M88,54 C106,54 108,82 88,82" fill="none" stroke-width="8" stroke="#7DD3FC"/>
-        <path d="M88,54 C106,54 108,82 88,82" fill="none" stroke-width="3.5"/>
-        <path d="M26,44 L90,44 L86,88 C84,102 72,108 58,108 C44,108 32,102 30,88 Z" fill="#7DD3FC"/>
-        <ellipse cx="58" cy="44" rx="32" ry="10" fill="#FDBA74"/>
-        <path d="M58,86 C48,78 46,71 52,69 C56,68 58,72 58,74 C58,72 60,68 64,69 C70,71 68,78 58,86 Z" fill="#F9A8D4"/>
+      <g stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="60" cy="96" rx="44" ry="15" fill="#FFFDF7"/>
+        <path d="M84,54 C102,54 104,80 84,80" fill="none" stroke-width="7" stroke="#7DD3FC"/>
+        <path d="M84,54 C102,54 104,80 84,80" fill="none" stroke-width="3"/>
+        <path d="M30,46 L86,46 L82,86 C78,96 42,96 34,86 Z" fill="#7DD3FC"/>
+        <ellipse cx="58" cy="46" rx="28" ry="9" fill="#FDBA74"/>
+        <path d="M58,82 C50,75 48,69 53,67 C56,66 58,70 58,71 C58,70 60,66 63,67 C68,69 66,75 58,82 Z" fill="#F9A8D4" stroke="none"/>
       </g>
     `),
   },
@@ -1042,70 +1035,64 @@ export const CORE_STICKERS: StickerDefinition[] = [
   {
     id: 'ribbon-gift',
     name: 'Surprise Gift Box',
-    description: 'A pastel orange gift box tied with a starry ribbon.',
+    description: 'A cute 3D isometric pastel gift box with golden ribbon.',
     category: 'decor',
     rarity: 'common',
-    defaultWidth: 94,
-    defaultHeight: 96,
+    defaultWidth: 64,
+    defaultHeight: 68,
     unlockRequirement: { type: 'starter' },
-    animation: { defaultAnimation: 'bounce', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'sparkle', reactionEmoji: '🎁', reactionText: 'Surprise!' },
     fusionTags: ['gift', 'party', 'decor'],
     themeCompatibility: ['dream-bedroom', 'winter-wonderland', 'toy-city'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="24" y="48" width="80" height="62" rx="10" fill="#FDBA74"/>
-        <rect x="18" y="34" width="92" height="18" rx="7" fill="#F9A8D4"/>
-        <rect x="56" y="34" width="16" height="76" fill="#FDE047"/>
-        <ellipse cx="50" cy="26" rx="14" ry="9" transform="rotate(-18 50 26)" fill="#FDE047"/>
-        <ellipse cx="78" cy="26" rx="14" ry="9" transform="rotate(18 78 26)" fill="#FDE047"/>
-      </g>
+      ${isoBox(-20, -20, 0, 40, 40, 34, { top: '#FBCFE8', left: '#FDBA74', right: '#FB923C' }, 64, 92)}
+      ${isoBox(-23, -23, 34, 46, 46, 10, { top: '#FCE7F3', left: '#F9A8D4', right: '#F472B6' }, 64, 92)}
+      ${isoPoly([[-4, -23, 44.5], [4, -23, 44.5], [4, 23, 44.5], [-4, 23, 44.5]], '#FDE047', { ox: 64, oy: 92, strokeWidth: 1.8 })}
+      ${isoPoly([[-23, -4, 44.5], [23, -4, 44.5], [23, 4, 44.5], [-23, 4, 44.5]], '#FDE047', { ox: 64, oy: 92, strokeWidth: 1.8 })}
+      <ellipse cx="54" cy="40" rx="10" ry="6" transform="rotate(-18 54 40)" fill="#FDE047" stroke="${INK}" stroke-width="2.4"/>
+      <ellipse cx="74" cy="40" rx="10" ry="6" transform="rotate(18 74 40)" fill="#FDE047" stroke="${INK}" stroke-width="2.4"/>
     `),
   },
   {
     id: 'pastel-boombox',
     name: 'Pop Boombox',
-    description: 'Plays bouncy pastel beats whenever you tap it.',
+    description: 'A 3D isometric pastel retro stereo.',
     category: 'decor',
     rarity: 'uncommon',
-    defaultWidth: 120,
-    defaultHeight: 92,
+    defaultWidth: 82,
+    defaultHeight: 68,
     unlockRequirement: { type: 'starter' },
-    animation: { defaultAnimation: 'dance', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'music', reactionEmoji: '🎶', reactionText: 'Dance party!' },
     fusionTags: ['music', 'tech', 'party', 'decor'],
     themeCompatibility: ['toy-city', 'robot-laboratory', 'dream-bedroom'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M36,42 L36,24 L92,24 L92,42" fill="none" stroke-width="6"/>
-        <rect x="14" y="40" width="100" height="62" rx="14" fill="#C4B5FD"/>
-        <circle cx="38" cy="72" r="16" fill="#3B2354"/>
-        <circle cx="38" cy="72" r="7" fill="#F9A8D4"/>
-        <circle cx="90" cy="72" r="16" fill="#3B2354"/>
-        <circle cx="90" cy="72" r="7" fill="#7DD3FC"/>
-        <rect x="56" y="54" width="16" height="14" rx="3" fill="#FDE047"/>
-      </g>
+      ${isoBox(-14, -28, 0, 28, 56, 36, { top: '#EDE9FE', left: '#C4B5FD', right: '#A78BFA' }, 64, 92)}
+      <circle cx="${isoPt(14, -14, 18, 64, 92).x}" cy="${isoPt(14, -14, 18, 64, 92).y}" r="9" fill="#3B2354" stroke="${INK}" stroke-width="2"/>
+      <circle cx="${isoPt(14, 14, 18, 64, 92).x}" cy="${isoPt(14, 14, 18, 64, 92).y}" r="9" fill="#3B2354" stroke="${INK}" stroke-width="2"/>
+      ${isoPoly([[14, -5, 16], [14, 5, 16], [14, 5, 28], [14, -5, 28]], '#FEF08A', { ox: 64, oy: 92, strokeWidth: 1.8 })}
     `),
   },
   {
     id: 'cozy-lamp',
     name: 'Starry Table Lamp',
-    description: 'A warm glowing desk lamp that casts gentle light.',
+    description: 'A warm glowing desk lamp that fits neatly on tables & desks.',
     category: 'decor',
     rarity: 'common',
-    defaultWidth: 88,
-    defaultHeight: 110,
+    defaultWidth: 56,
+    defaultHeight: 68,
     unlockRequirement: { type: 'stars', cost: 8, hint: 'Earn 8 stars to unlock!' },
-    animation: { defaultAnimation: 'sparkle', speed: 1, amplitude: 1 },
+    animation: { defaultAnimation: 'none', speed: 1, amplitude: 1 },
     interaction: { tapReaction: 'sparkle', reactionEmoji: '💡', reactionText: 'Glow on!' },
     fusionTags: ['lamp', 'light', 'decor'],
     themeCompatibility: ['dream-bedroom', 'fantasy-castle', 'winter-wonderland'],
     svgContent: svg(`
-      <g stroke="#5B425E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="56" y="66" width="16" height="36" rx="6" fill="#C4B5FD"/>
-        <ellipse cx="64" cy="106" rx="26" ry="10" fill="#DDD6FE"/>
-        <path d="M24,68 L40,22 L88,22 L104,68 Z" fill="#FEF08A"/>
-        <path d="M64,36 L67,43 L74,45 L67,47 L64,54 L61,47 L54,45 L61,43 Z" fill="#F472B6" stroke="none"/>
+      <g stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="64" cy="106" rx="22" ry="9" fill="#DDD6FE"/>
+        <rect x="57" y="66" width="14" height="38" rx="5" fill="#C4B5FD"/>
+        <path d="M28,68 L42,24 L86,24 L100,68 Z" fill="#FEF08A"/>
+        <ellipse cx="64" cy="24" rx="22" ry="6" fill="#FDE68A"/>
       </g>
     `),
   },

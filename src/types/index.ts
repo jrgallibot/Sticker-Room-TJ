@@ -56,9 +56,25 @@ export interface RoomLevelDefinition {
   difficulty: LevelDifficulty;
   silhouetteMode: SilhouetteMode;
   snapRadius: number;
+  /** Difficulty-scaled countdown timer in seconds for this level */
+  timeLimitSeconds: number;
   rewardStars: number;
   targets: LevelStickerTarget[];
   isProcedural?: boolean;
+}
+
+export interface PlacedLevelDecoration {
+  targetId: string;
+  stickerId: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  scaleX: number;
+  surface: RoomSurface;
+  kind: 'wall' | 'rug' | 'floor' | 'tabletop';
+  zIndex: number;
 }
 
 export interface LevelCompletionRecord {
@@ -66,6 +82,17 @@ export interface LevelCompletionRecord {
   starsEarned: number; // 1..3
   completedAt: string;
   hintsUsed: number;
+  /** The player's exact custom decoration layout for this completed level */
+  placedDecorations?: PlacedLevelDecoration[];
+}
+
+export interface LevelInProgressRecord {
+  levelNumber: number;
+  placedIds: string[];
+  secondsLeft: number;
+  hintsUsed: number;
+  wrongAttempts?: Record<string, number>;
+  updatedAt: string;
 }
 
 export type StickerCategory =
@@ -148,6 +175,9 @@ export type RoomSurface = 'left-wall' | 'right-wall' | 'floor';
 
 export type RoomArchitectureStyle =
   | 'pastel-bedroom'
+  | 'multi-zone-apt'
+  | 'two-story-loft'
+  | 'beauty-salon-loft'
   | 'tiled-spa'
   | 'sweet-cafe'
   | 'cozy-kitchen'

@@ -2,6 +2,10 @@ import React, { useId } from 'react';
 import type { RoomArchitectureStyle, RoomCustomization, RoomThemeId } from '@/types';
 import { ROOM_THEMES_BY_ID } from '@/assets/themes/roomThemes';
 import {
+  isOpenAirArchitecture,
+  OpenAirDioramaBackdrop,
+} from '@/components/OpenAirDioramaBackdrops';
+import {
   floorPoint,
   leftPoint,
   rightPoint,
@@ -72,9 +76,22 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
   } = customization;
 
   const arch = resolveArchitecture(themeId, customization);
+
+  // Non-room open-air worlds (City & Parking, Park Island, Beach Lagoon, Snow Forest, Zen Garden, Royal Plaza)
+  if (isOpenAirArchitecture(arch)) {
+    return (
+      <OpenAirDioramaBackdrop
+        arch={arch}
+        uid={uid}
+        activeSurface={activeSurface}
+        showGrid={showGrid}
+      />
+    );
+  }
+
   const pattern = wallPattern ?? theme.defaults.wallPattern ?? (decorativeVariant % 2 === 0 ? 'dots' : 'stripes');
   const isDarkTheme = arch === 'space-deck' || themeId === 'space-adventure';
-  const strokeColor = isDarkTheme ? '#DDD6FE' : '#533C56';
+  const strokeColor = isDarkTheme ? '#DDD6FE' : '#5C4346';
   const rimColor = trimColor ?? (isDarkTheme ? '#312E81' : '#FFFDF9');
 
   const id = (name: string) => `${uid}-${name}`;
@@ -281,6 +298,151 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
   /** Renders a crisp isometric architectural feature strictly in the outer right-wall bay u ∈ [0.46, 0.88] */
   const renderRightWallArchitecture = () => {
     switch (arch) {
+      case 'multi-zone-apt': {
+        // Inspired by Image 2: split pink + mint right wall with cute wooden entry door on far right!
+        return (
+          <g>
+            {/* Outer mint zone on right wall */}
+            <polygon points={rightRect(0.46, 0, 1, 0.91)} fill="#D8ECEE" />
+            <line
+              x1={rightPoint(0.46, 0).x}
+              y1={rightPoint(0.46, 0).y}
+              x2={rightPoint(0.46, 0.91).x}
+              y2={rightPoint(0.46, 0.91).y}
+              stroke={strokeColor}
+              strokeOpacity="0.22"
+              strokeWidth="2"
+            />
+            {/* Cute wooden entryway door on far right u ∈ [0.70, 0.92] */}
+            <polygon
+              points={rightRect(0.7, 0.24, 0.92, 0.96)}
+              fill="#E5A267"
+              stroke={strokeColor}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points={rightRect(0.73, 0.29, 0.89, 0.88)}
+              fill="#90CFE0"
+              stroke={strokeColor}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points={rightRect(0.73, 0.74, 0.89, 0.88)}
+              fill="#FDE08D"
+              stroke="none"
+            />
+            {/* Cute white round emblem & door handle */}
+            <circle
+              cx={rightPoint(0.81, 0.52).x}
+              cy={rightPoint(0.81, 0.52).y}
+              r="11"
+              fill="#FFFDF9"
+              stroke={strokeColor}
+              strokeWidth="1.8"
+            />
+            <circle
+              cx={rightPoint(0.86, 0.64).x}
+              cy={rightPoint(0.86, 0.64).y}
+              r="3.8"
+              fill="#FFFDF9"
+              stroke={strokeColor}
+              strokeWidth="1.8"
+            />
+          </g>
+        );
+      }
+
+      case 'two-story-loft': {
+        // Inspired by Images 1 & 4: round attic window up top + sunny sliding garden door below
+        const c = rightPoint(0.54, 0.26);
+        return (
+          <g>
+            {/* Round wooden attic window */}
+            <g transform={`translate(${c.x}, ${c.y}) skewY(${WALL_SKEW_DEG})`}>
+              <circle cx="0" cy="0" r="38" fill="#E0F2FE" stroke="#D49A6A" strokeWidth="7" />
+              <circle cx="0" cy="0" r="38" fill="none" stroke={strokeColor} strokeWidth="2.4" />
+              <line x1="-35" y1="0" x2="35" y2="0" stroke="#D49A6A" strokeWidth="4.5" />
+              <line x1="0" y1="-35" x2="0" y2="35" stroke="#D49A6A" strokeWidth="4.5" />
+            </g>
+            {/* Sunny sliding patio glass door on lower right */}
+            <polygon
+              points={rightRect(0.58, 0.54, 0.9, 0.96)}
+              fill="#FFFDF9"
+              stroke={strokeColor}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <polygon points={rightRect(0.61, 0.58, 0.87, 0.93)} fill="#DCFCE7" stroke={strokeColor} strokeWidth="1.8" />
+            <polygon points={rightRect(0.61, 0.58, 0.87, 0.72)} fill="#BAE6FD" stroke="none" />
+            <line
+              x1={rightPoint(0.74, 0.56).x}
+              y1={rightPoint(0.74, 0.56).y}
+              x2={rightPoint(0.74, 0.95).x}
+              y2={rightPoint(0.74, 0.95).y}
+              stroke="#FFFDF9"
+              strokeWidth="4.5"
+            />
+          </g>
+        );
+      }
+
+      case 'beauty-salon-loft': {
+        // Inspired by Image 3: sunlit salon window + lush hanging ivy glass panels
+        return (
+          <g>
+            <polygon
+              points={rightRect(0.52, 0.14, 0.86, 0.54)}
+              fill="#FEF9C3"
+              stroke="#FFFDF9"
+              strokeWidth="6"
+              strokeLinejoin="round"
+            />
+            <polygon points={rightRect(0.52, 0.14, 0.86, 0.54)} fill="none" stroke={strokeColor} strokeWidth="2.4" />
+            <line
+              x1={rightPoint(0.69, 0.14).x}
+              y1={rightPoint(0.69, 0.14).y}
+              x2={rightPoint(0.69, 0.54).x}
+              y2={rightPoint(0.69, 0.54).y}
+              stroke="#F5B971"
+              strokeWidth="4"
+            />
+            <line
+              x1={rightPoint(0.52, 0.34).x}
+              y1={rightPoint(0.52, 0.34).y}
+              x2={rightPoint(0.86, 0.34).x}
+              y2={rightPoint(0.86, 0.34).y}
+              stroke="#F5B971"
+              strokeWidth="4"
+            />
+            {/* Botanical vine wall panels on lower right */}
+            {[0.54, 0.67, 0.8].map((u0, idx) => (
+              <g key={idx}>
+                <polygon
+                  points={rightRect(u0, 0.62, u0 + 0.1, 0.94)}
+                  fill="#FFFDF9"
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                />
+                <circle
+                  cx={rightPoint(u0 + 0.05, 0.72).x}
+                  cy={rightPoint(u0 + 0.05, 0.72).y}
+                  r="8"
+                  fill="#6EE7B7"
+                />
+                <circle
+                  cx={rightPoint(u0 + 0.05, 0.84).x}
+                  cy={rightPoint(u0 + 0.05, 0.84).y}
+                  r="7"
+                  fill="#4ADE80"
+                />
+              </g>
+            ))}
+          </g>
+        );
+      }
+
       case 'pastel-bedroom': {
         // Warm wooden-framed cozy bedroom window with ruffled curtain rod & potted sill (like Image 3!)
         const pTopL = rightPoint(0.47, 0.14);
@@ -987,6 +1149,79 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
 
   /** Left wall architectural details (picket fence for playground, city facade for mini-city, crown trim for interiors) */
   const renderLeftWallCrownAccent = () => {
+    if (arch === 'multi-zone-apt') {
+      // Split mint outer half + cozy wood-framed window on inner pink half (Image 2 style!)
+      return (
+        <g>
+          <polygon points={leftRect(0, 0, 0.46, 0.91)} fill="#D8ECEE" />
+          <line
+            x1={leftPoint(0.46, 0).x}
+            y1={leftPoint(0.46, 0).y}
+            x2={leftPoint(0.46, 0.91).x}
+            y2={leftPoint(0.46, 0.91).y}
+            stroke={strokeColor}
+            strokeOpacity="0.22"
+            strokeWidth="2"
+          />
+          {/* Cozy wooden 4-pane window on inner pink wall u ∈ [0.58, 0.86] */}
+          <polygon
+            points={leftRect(0.58, 0.2, 0.86, 0.6)}
+            fill="#F5CCA0"
+            stroke={strokeColor}
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+          <polygon points={leftRect(0.61, 0.24, 0.83, 0.56)} fill="#BAE6FD" stroke={strokeColor} strokeWidth="1.8" />
+          <line
+            x1={leftPoint(0.72, 0.24).x}
+            y1={leftPoint(0.72, 0.24).y}
+            x2={leftPoint(0.72, 0.56).x}
+            y2={leftPoint(0.72, 0.56).y}
+            stroke="#D49A6A"
+            strokeWidth="4"
+          />
+          <line
+            x1={leftPoint(0.61, 0.4).x}
+            y1={leftPoint(0.61, 0.4).y}
+            x2={leftPoint(0.83, 0.4).x}
+            y2={leftPoint(0.83, 0.4).y}
+            stroke="#D49A6A"
+            strokeWidth="4"
+          />
+          {/* Cute rolled blind bar across top */}
+          <polygon
+            points={leftRect(0.56, 0.16, 0.88, 0.22)}
+            fill="#E5B07E"
+            stroke={strokeColor}
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+        </g>
+      );
+    }
+
+    if (arch === 'two-story-loft' || arch === 'beauty-salon-loft') {
+      // Twinkling warm string lights / pastel pendant lamps across upper wall (Images 3 & 4!)
+      const a = leftPoint(0.08, 0.1);
+      const mid = leftPoint(0.5, 0.16);
+      const b = leftPoint(0.92, 0.08);
+      return (
+        <g>
+          <path d={`M${a.x},${a.y} Q${mid.x},${mid.y} ${b.x},${b.y}`} fill="none" stroke={strokeColor} strokeWidth="2.2" />
+          {[0.22, 0.42, 0.62, 0.8].map((u, idx) => {
+            const p = leftPoint(u, 0.13);
+            const colors = ['#FEF08A', '#F9A8D4', '#7DD3FC', '#FEF08A'];
+            return (
+              <g key={idx}>
+                <circle cx={p.x} cy={p.y + 8} r="10" fill={colors[idx]} fillOpacity="0.38" />
+                <circle cx={p.x} cy={p.y + 8} r="5.5" fill={colors[idx]} stroke={strokeColor} strokeWidth="1.8" />
+              </g>
+            );
+          })}
+        </g>
+      );
+    }
+
     if (arch === 'sunny-playground') {
       const pickets: React.ReactNode[] = [];
       for (let i = 0; i < 8; i++) {
@@ -1080,6 +1315,93 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
 
   /** True isometric floor geometry patterns (including City Crosswalk Road & Playground Grass/Sand!) */
   const renderIsometricFloorLines = () => {
+    if (arch === 'multi-zone-apt') {
+      // Multi-zone flooring right from Image 2: soft pink dressing zone + cream main floor + warm wood living zone + entry mat!
+      return (
+        <g>
+          {/* Left pink dressing floor zone */}
+          <polygon
+            points={floorRect(0, 0.48, 0.42, 1)}
+            fill="#FBCFE8"
+            stroke={strokeColor}
+            strokeOpacity="0.35"
+            strokeWidth="2"
+          />
+          {/* Front-center warm honey wood living zone */}
+          <polygon
+            points={floorRect(0.42, 0.48, 1, 1)}
+            fill="#FDE2B8"
+            stroke={strokeColor}
+            strokeOpacity="0.35"
+            strokeWidth="2"
+          />
+          {/* Wood plank lines in living zone */}
+          {[0.58, 0.72, 0.86].map((t, idx) => (
+            <line
+              key={idx}
+              x1={floorPoint(0.42, t).x}
+              y1={floorPoint(0.42, t).y}
+              x2={floorPoint(1, t).x}
+              y2={floorPoint(1, t).y}
+              stroke={strokeColor}
+              strokeOpacity="0.16"
+              strokeWidth="1.5"
+            />
+          ))}
+          {/* Cute woven striped entryway doormat by the right door */}
+          <polygon
+            points={floorRect(0.7, 0.04, 0.94, 0.24)}
+            fill="#FEF08A"
+            stroke={strokeColor}
+            strokeWidth="2"
+          />
+          <polygon
+            points={floorRect(0.76, 0.04, 0.82, 0.24)}
+            fill="#FFFDF9"
+            fillOpacity="0.7"
+          />
+          <polygon
+            points={floorRect(0.86, 0.04, 0.9, 0.24)}
+            fill="#FFFDF9"
+            fillOpacity="0.7"
+          />
+        </g>
+      );
+    }
+
+    if (arch === 'two-story-loft' || arch === 'beauty-salon-loft') {
+      // Warm honey wood planks + cozy center staircase / landing divider accent
+      const lines: React.ReactNode[] = [];
+      for (let i = 1; i < 9; i++) {
+        const k = i / 9;
+        lines.push(
+          <line
+            key={i}
+            x1={floorPoint(0, k).x}
+            y1={floorPoint(0, k).y}
+            x2={floorPoint(1, k).x}
+            y2={floorPoint(1, k).y}
+            stroke={strokeColor}
+            strokeOpacity="0.16"
+            strokeWidth="1.5"
+          />
+        );
+      }
+      return (
+        <g>
+          {/* Soft raised lounge zone on back-left */}
+          <polygon
+            points={floorRect(0, 0, 0.5, 0.5)}
+            fill={arch === 'beauty-salon-loft' ? '#FCE7F3' : '#FDE2B8'}
+            stroke={strokeColor}
+            strokeOpacity="0.28"
+            strokeWidth="2"
+          />
+          {lines}
+        </g>
+      );
+    }
+
     if (arch === 'mini-city') {
       // Isometric city block: warm tiled sidewalk along both walls + charcoal asphalt street + white crosswalk!
       return (
@@ -1480,6 +1802,37 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
           strokeWidth="3"
           strokeLinejoin="round"
         />
+
+        {/* Novelty Shop/Loft Exterior Details (Roof Eaves, Porch Steps, Cinema Red Carpet!) */}
+        {arch === 'music-studio' && (
+          <g>
+            {/* Mint scalloped shingle roof cap along top rims (inspired by Treble Music Shop!) */}
+            <polygon points="100,214 500,44 500,26 100,196" fill="#99F6E4" stroke={strokeColor} strokeWidth="2.8" strokeLinejoin="round" />
+            <polygon points="500,44 900,214 900,196 500,26" fill="#5EEAD4" stroke={strokeColor} strokeWidth="2.8" strokeLinejoin="round" />
+            {/* Cute wooden front entry porch steps on front-left edge */}
+            <polygon points="210,527 295,563 272,576 187,540" fill="#F5CCA0" stroke={strokeColor} strokeWidth="2.6" strokeLinejoin="round" />
+            <polygon points="196,544 281,580 264,590 179,554" fill="#E5B07E" stroke={strokeColor} strokeWidth="2.6" strokeLinejoin="round" />
+          </g>
+        )}
+
+        {arch === 'toy-arcade-shop' && (
+          <g>
+            {/* Cute Cinema / Arcade glowing marquee strip + red carpet entrance! */}
+            <polygon points={floorRect(0.56, 0.56, 0.88, 0.94)} fill="#F43F5E" fillOpacity="0.88" stroke="#FDE047" strokeWidth="3" />
+            {[0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84].map((u, idx) => {
+              const p = leftPoint(u, 0.08);
+              return <circle key={`mq-${idx}`} cx={p.x} cy={p.y} r="4.5" fill="#FEF08A" stroke={strokeColor} strokeWidth="1.4" />;
+            })}
+          </g>
+        )}
+
+        {(arch === 'beauty-salon-loft' || arch === 'two-story-loft') && (
+          <g>
+            {/* Charming pitched pastel gabled roof peak framing the top loft corner! */}
+            <polygon points="100,214 500,44 500,28 100,198" fill="#F9A8D4" stroke={strokeColor} strokeWidth="2.8" strokeLinejoin="round" />
+            <polygon points="500,44 900,214 900,198 500,28" fill="#F472B6" stroke={strokeColor} strokeWidth="2.8" strokeLinejoin="round" />
+          </g>
+        )}
 
         {/* Active surface highlight wash when hovering/dragging a sticker */}
         {activeSurface === 'left-wall' && (

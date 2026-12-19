@@ -36,15 +36,13 @@
   }
 }
 
-/* Soft studio wash behind the big sticker room, inspired by My Sticker Room's cozy cream canvas */
+/* Soft cozy pastel floral wallpaper inspired by isometric home decorator games */
 .room-studio {
-  background-color: #FFF8EC;
+  background-color: #F6F1EA;
   background-image:
-    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.85) 0%, transparent 62%),
-    radial-gradient(rgba(232, 188, 146, 0.2) 2.2px, transparent 2.2px),
-    radial-gradient(rgba(244, 168, 212, 0.16) 1.6px, transparent 1.6px);
-  background-size: 100% 100%, 38px 38px, 38px 38px;
-  background-position: 0 0, 0 0, 19px 19px;
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.72) 0%, transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg opacity='0.45'%3E%3Cg transform='translate(28,30)'%3E%3Ccircle cx='0' cy='-6' r='5' fill='%23F4B6C2'/%3E%3Ccircle cx='6' cy='-1' r='5' fill='%23F4B6C2'/%3E%3Ccircle cx='4' cy='6' r='5' fill='%23F4B6C2'/%3E%3Ccircle cx='-4' cy='6' r='5' fill='%23F4B6C2'/%3E%3Ccircle cx='-6' cy='-1' r='5' fill='%23F4B6C2'/%3E%3Ccircle cx='0' cy='1' r='3.5' fill='%23FFF7D6'/%3E%3C/g%3E%3Cg transform='translate(102,24)'%3E%3Ccircle cx='0' cy='-6' r='4.8' fill='%23C8B6E2'/%3E%3Ccircle cx='5.5' cy='-1' r='4.8' fill='%23C8B6E2'/%3E%3Ccircle cx='3.5' cy='5.5' r='4.8' fill='%23C8B6E2'/%3E%3Ccircle cx='-3.5' cy='5.5' r='4.8' fill='%23C8B6E2'/%3E%3Ccircle cx='-5.5' cy='-1' r='4.8' fill='%23C8B6E2'/%3E%3Ccircle cx='0' cy='1' r='3.2' fill='%23FFFDF7'/%3E%3C/g%3E%3Cg transform='translate(68,88)'%3E%3Ccircle cx='0' cy='-5.5' r='4.8' fill='%23B5D8EB'/%3E%3Ccircle cx='5.5' cy='-1' r='4.8' fill='%23B5D8EB'/%3E%3Ccircle cx='3.5' cy='5.5' r='4.8' fill='%23B5D8EB'/%3E%3Ccircle cx='-3.5' cy='5.5' r='4.8' fill='%23B5D8EB'/%3E%3Ccircle cx='-5.5' cy='-1' r='4.8' fill='%23B5D8EB'/%3E%3Ccircle cx='0' cy='1' r='3.2' fill='%23FFF7D6'/%3E%3C/g%3E%3Cg transform='translate(122,106)'%3E%3Ccircle cx='0' cy='-5' r='4.2' fill='%23E5D9B6'/%3E%3Ccircle cx='5' cy='-1' r='4.2' fill='%23E5D9B6'/%3E%3Ccircle cx='3' cy='5' r='4.2' fill='%23E5D9B6'/%3E%3Ccircle cx='-3' cy='5' r='4.2' fill='%23E5D9B6'/%3E%3Ccircle cx='-5' cy='-1' r='4.2' fill='%23E5D9B6'/%3E%3Ccircle cx='0' cy='1' r='2.8' fill='%23FFFDF7'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 140px 140px;
 }
 
 /* Warm sticker-sheet paper backing for the bottom tray */

@@ -15,7 +15,7 @@ interface StickerRendererProps {
 export const StickerRenderer: React.FC<StickerRendererProps> = ({
   sticker,
   animation = 'none',
-  livingEnabled = true,
+  livingEnabled = false,
   className = '',
   size,
   dieCut = true,

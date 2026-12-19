@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Home,
   Map,
   Music,
+  Pause,
+  Play,
   RotateCcw,
   Search,
   Settings,
@@ -31,7 +34,6 @@ import {
   roomStagePixels,
   stickerFrameStyle,
   surfaceAt,
-  surfaceLabel,
   surfaceSkewDeg,
   WALL_POLYGONS,
   type RoomSurface,
@@ -52,29 +54,17 @@ interface DraggingSticker {
   hoverSurface: RoomSurface | null;
 }
 
-interface SnapBurst {
+interface PlacementSparkle {
   id: number;
   x: number;
   y: number;
-  emoji: string;
 }
 
-function getZoneClue(target: LevelStickerTarget, stickerName: string): string {
-  switch (target.zone) {
-    case 'left-wall':
-      return `Left Wall: Place ${stickerName} flat on the left wall!`;
-    case 'right-wall':
-      return `Right Wall: Place ${stickerName} on the right wall!`;
-    case 'rug':
-      return `Floor: ${stickerName} belongs in the center of the floor!`;
-    case 'ceiling':
-      return `Upper Corner: ${stickerName} floats near the top corner!`;
-    case 'floor':
-    default:
-      if (target.x < 430) return `Floor: Try placing ${stickerName} on the left side of the floor!`;
-      if (target.x > 580) return `Floor: Try placing ${stickerName} on the right side of the floor!`;
-      return `Floor: Try placing ${stickerName} near the center of the room!`;
-  }
+function formatTimer(totalSeconds: number): string {
+  const safe = Math.max(0, Math.ceil(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 export const LevelPlayScreen: React.FC = () => {
@@ -83,8 +73,8 @@ export const LevelPlayScreen: React.FC = () => {
     () => getLevelDefinition(store.activeLevelNumber),
     [store.activeLevelNumber]
   );
-  const diffBadge = getDifficultyBadge(level.difficulty);
   const worldBadge = getWorldCategoryBadge(level.worldCategory);
+  const diffBadge = getDifficultyBadge(level.difficulty);
 
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -92,32 +82,38 @@ export const LevelPlayScreen: React.FC = () => {
 
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
     width: 980,
-    height: 760,
+    height: 750,
   });
 
   const [placedIds, setPlacedIds] = useState<string[]>([]);
   const [selectedTrayTargetId, setSelectedTrayTargetId] = useState<string | null>(null);
+  const [rejectedTargetId, setRejectedTargetId] = useState<string | null>(null);
   const [dragging, setDragging] = useState<DraggingSticker | null>(null);
   const draggingRef = useRef<DraggingSticker | null>(null);
 
   const [hintTargetId, setHintTargetId] = useState<string | null>(null);
-  const wrongAttemptsRef = useRef<Record<string, number>>({});
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [bursts, setBursts] = useState<SnapBurst[]>([]);
-  const [clueMessage, setClueMessage] = useState<string | null>(null);
+  const wrongAttemptsRef = useRef<Record<string, number>>({});
+  const [sparkles, setSparkles] = useState<PlacementSparkle[]>([]);
+
+  // Difficulty-scaled countdown timer
+  const [secondsLeft, setSecondsLeft] = useState<number>(level.timeLimitSeconds);
+  const [isPaused, setIsPaused] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [completionResult, setCompletionResult] = useState<{
     starsEarned: number;
     rewardCoins: number;
+    timeRemaining: number;
   } | null>(null);
 
-  // Exact aspect-locked stage fitting so isometric wall coordinates match 1:1 on every device
+  // Maximize isometric stage size cleanly with zero clipping
   useEffect(() => {
     const container = stageContainerRef.current;
     if (!container) return;
 
     const updateSize = () => {
       const rect = container.getBoundingClientRect();
-      setStageSize(fitRoomStage(rect.width - 2, rect.height - 2));
+      setStageSize(fitRoomStage(rect.width - 4, rect.height - 4));
     };
 
     updateSize();
@@ -126,132 +122,260 @@ export const LevelPlayScreen: React.FC = () => {
     return () => ro.disconnect();
   }, []);
 
-  // Reset room board cleanly whenever advancing to a new level/room
-  useEffect(() => {
+  const clearAndRestartBoard = useCallback(() => {
+    store.clearLevelProgress(level.levelNumber);
     setPlacedIds([]);
     setSelectedTrayTargetId(null);
+    setRejectedTargetId(null);
     draggingRef.current = null;
     setDragging(null);
     setHintTargetId(null);
-    wrongAttemptsRef.current = {};
     setHintsUsed(0);
-    setBursts([]);
-    setClueMessage(null);
+    wrongAttemptsRef.current = {};
+    setSparkles([]);
+    setSecondsLeft(level.timeLimitSeconds);
+    setIsPaused(false);
+    setTimedOut(false);
     setCompletionResult(null);
-  }, [level.levelNumber]);
+  }, [level.levelNumber, level.timeLimitSeconds, store]);
 
-  const unplacedTargets = useMemo(() => {
-    return level.targets.filter((t) => !placedIds.includes(t.targetId));
-  }, [level.targets, placedIds]);
-
-  const placedTargets = useMemo(() => {
-    return level.targets
-      .filter((t) => placedIds.includes(t.targetId))
-      .sort((a, b) => a.zIndex - b.zIndex);
-  }, [level.targets, placedIds]);
-
-  const accurateSnapRadius = Math.max(52, Math.round(level.snapRadius * 0.98));
-
-  const revealHint = useCallback(
-    (target: LevelStickerTarget, countAsHint = true) => {
-      const def = store.getStickerById(target.stickerId);
-      const stickerName = def?.name ?? 'this sticker';
-      setHintTargetId(target.targetId);
-      setSelectedTrayTargetId(target.targetId);
-      setClueMessage(getZoneClue(target, stickerName));
-      if (countAsHint) setHintsUsed((n) => n + 1);
-      soundService.playSparkle();
-      setTimeout(() => {
-        setHintTargetId((curr) => (curr === target.targetId ? null : curr));
-      }, 4000);
-    },
-    [store]
-  );
-
-  const handleHintButton = () => {
-    if (unplacedTargets.length === 0) return;
-    const target =
-      unplacedTargets.find((t) => t.targetId === selectedTrayTargetId) ?? unplacedTargets[0];
-    revealHint(target, true);
+  // Keep latest mutable board progress in a ref so exit / tab-switch / unmount always saves the exact state!
+  const liveProgressRef = useRef({
+    levelNumber: level.levelNumber,
+    placedIds,
+    secondsLeft,
+    hintsUsed,
+    timedOut,
+    completed: Boolean(completionResult),
+    timeLimit: level.timeLimitSeconds,
+    targetCount: level.targets.length,
+  });
+  liveProgressRef.current = {
+    levelNumber: level.levelNumber,
+    placedIds,
+    secondsLeft,
+    hintsUsed,
+    timedOut,
+    completed: Boolean(completionResult),
+    timeLimit: level.timeLimitSeconds,
+    targetCount: level.targets.length,
   };
 
-  const registerMissedAttempt = useCallback(
-    (target: LevelStickerTarget) => {
-      soundService.playWrongSpot();
-      const def = store.getStickerById(target.stickerId);
-      const stickerName = def?.name ?? 'This sticker';
+  const flushProgressSnapshot = useCallback((immediate = true) => {
+    const snap = liveProgressRef.current;
+    if (snap.completed || snap.timedOut) return;
+    if (snap.placedIds.length >= snap.targetCount) return;
+    // Save whenever the player has placed at least one sticker OR the timer has ticked down
+    if (snap.placedIds.length === 0 && snap.secondsLeft >= snap.timeLimit) return;
+    useGameStore.getState().saveLevelProgress(
+      {
+        levelNumber: snap.levelNumber,
+        placedIds: snap.placedIds,
+        secondsLeft: snap.secondsLeft,
+        hintsUsed: snap.hintsUsed,
+        wrongAttempts: { ...wrongAttemptsRef.current },
+      },
+      immediate
+    );
+  }, []);
 
-      const nextCount = (wrongAttemptsRef.current[target.targetId] ?? 0) + 1;
-      wrongAttemptsRef.current[target.targetId] = nextCount;
+  // Hydrate saved progress (stickers + stopped timer) whenever entering or switching levels
+  useEffect(() => {
+    const saved = useGameStore.getState().levelProgress[level.levelNumber];
+    const validTargetIds = new Set(level.targets.map((t) => t.targetId));
+    const restoredIds = saved
+      ? saved.placedIds.filter((id) => validTargetIds.has(id))
+      : [];
+    const canRestore =
+      Boolean(saved) &&
+      saved.secondsLeft > 0 &&
+      restoredIds.length < level.targets.length &&
+      (restoredIds.length > 0 || saved.secondsLeft < level.timeLimitSeconds);
 
-      if (nextCount === 2) {
-        setClueMessage(getZoneClue(target, stickerName));
-        setTimeout(() => setClueMessage(null), 2600);
-      } else if (nextCount >= 3) {
-        revealHint(target, true);
+    setSelectedTrayTargetId(null);
+    setRejectedTargetId(null);
+    draggingRef.current = null;
+    setDragging(null);
+    setHintTargetId(null);
+    setSparkles([]);
+    setIsPaused(false);
+    setTimedOut(false);
+    setCompletionResult(null);
+
+    if (canRestore && saved) {
+      setPlacedIds(restoredIds);
+      setHintsUsed(saved.hintsUsed ?? 0);
+      wrongAttemptsRef.current = { ...(saved.wrongAttempts ?? {}) };
+      setSecondsLeft(Math.max(1, Math.min(level.timeLimitSeconds, saved.secondsLeft)));
+    } else {
+      setPlacedIds([]);
+      setHintsUsed(0);
+      wrongAttemptsRef.current = {};
+      setSecondsLeft(level.timeLimitSeconds);
+    }
+
+    // When switching away to another level or unmounting (accidental exit), stop timer & keep progress!
+    return () => {
+      flushProgressSnapshot(true);
+    };
+  }, [level.levelNumber, level.targets, level.timeLimitSeconds, flushProgressSnapshot]);
+
+  // Stop the timer and retain stickers immediately if user switches tabs, minimizes app, or refreshes/closes
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        flushProgressSnapshot(true);
+        if (!liveProgressRef.current.completed && !liveProgressRef.current.timedOut) {
+          draggingRef.current = null;
+          setDragging(null);
+          setIsPaused(true);
+        }
       }
-    },
-    [revealHint, store]
+    };
+
+    const handlePageExit = () => {
+      flushProgressSnapshot(true);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageExit);
+    window.addEventListener('beforeunload', handlePageExit);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageExit);
+      window.removeEventListener('beforeunload', handlePageExit);
+    };
+  }, [flushProgressSnapshot]);
+
+  // Active 1-second level countdown timer (stops automatically when paused, exited, or hidden)
+  const timerActive = !isPaused && !timedOut && !completionResult;
+  useEffect(() => {
+    if (!timerActive) return;
+    const interval = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(interval);
+          draggingRef.current = null;
+          setDragging(null);
+          setTimedOut(true);
+          useGameStore.getState().clearLevelProgress(level.levelNumber);
+          soundService.playWrongSpot();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [timerActive, level.levelNumber]);
+
+  const unplacedTargets = useMemo(
+    () => level.targets.filter((t) => !placedIds.includes(t.targetId)),
+    [level.targets, placedIds]
   );
+
+  const placedTargets = useMemo(
+    () =>
+      level.targets
+        .filter((t) => placedIds.includes(t.targetId))
+        .sort((a, b) => a.zIndex - b.zIndex),
+    [level.targets, placedIds]
+  );
+
+  const snapRadius = Math.max(48, Math.round(level.snapRadius * 0.94));
+
+  const triggerRejectFeedback = useCallback((targetId: string) => {
+    soundService.playWrongSpot();
+    setRejectedTargetId(targetId);
+    setTimeout(() => {
+      setRejectedTargetId((curr) => (curr === targetId ? null : curr));
+    }, 420);
+
+    // Pure guessing first — only reveal a gentle sparkle hint after trying 3+ times on the same sticker!
+    const nextTries = (wrongAttemptsRef.current[targetId] ?? 0) + 1;
+    wrongAttemptsRef.current[targetId] = nextTries;
+    if (nextTries >= 3) {
+      setHintTargetId(targetId);
+      setHintsUsed((n) => n + 1);
+      soundService.playSparkle();
+      setTimeout(() => {
+        setHintTargetId((curr) => (curr === targetId ? null : curr));
+      }, 4000);
+    }
+  }, []);
+
+  const handleHintLoupe = () => {
+    if (unplacedTargets.length === 0 || !timerActive) return;
+    const target =
+      unplacedTargets.find((t) => t.targetId === selectedTrayTargetId) ?? unplacedTargets[0];
+    setHintTargetId(target.targetId);
+    setSelectedTrayTargetId(target.targetId);
+    setHintsUsed((n) => n + 1);
+    soundService.playSparkle();
+    setTimeout(() => {
+      setHintTargetId((curr) => (curr === target.targetId ? null : curr));
+    }, 3500);
+  };
+
+  const secondsLeftRef = useRef(secondsLeft);
+  secondsLeftRef.current = secondsLeft;
 
   const placeTarget = useCallback(
     (target: LevelStickerTarget) => {
       setPlacedIds((prev) => {
         if (prev.includes(target.targetId)) return prev;
         const next = [...prev, target.targetId];
-        const def = store.getStickerById(target.stickerId);
-
         soundService.playPlace();
-        if (def) {
-          setTimeout(() => soundService.playReaction(def.interaction.tapReaction), 110);
-        }
-
-        const burstId = Date.now() + Math.random();
-        setBursts((b) => [
-          ...b,
-          { id: burstId, x: target.x, y: target.y, emoji: def?.interaction.reactionEmoji ?? '✨' },
-        ]);
-        setTimeout(() => {
-          setBursts((b) => b.filter((item) => item.id !== burstId));
-        }, 900);
-
         setHintTargetId((curr) => (curr === target.targetId ? null : curr));
         setSelectedTrayTargetId(null);
-        setClueMessage(null);
+
+        // Crisp brief pastel star burst right at the snapped spot
+        const burstId = Date.now() + Math.random();
+        setSparkles((curr) => [...curr, { id: burstId, x: target.x, y: target.y }]);
+        setTimeout(() => {
+          setSparkles((curr) => curr.filter((s) => s.id !== burstId));
+        }, 620);
 
         if (next.length === level.targets.length) {
+          const remaining = secondsLeftRef.current;
           setTimeout(() => {
             const res = store.completeLevel(level, hintsUsed);
             setCompletionResult({
               starsEarned: res.starsEarned,
               rewardCoins: res.rewardCoins,
+              timeRemaining: remaining,
             });
-          }, 550);
+          }, 480);
+        } else {
+          // Persist placed sticker & exact remaining time immediately so accidental exits never lose progress!
+          useGameStore.getState().saveLevelProgress(
+            {
+              levelNumber: level.levelNumber,
+              placedIds: next,
+              secondsLeft: secondsLeftRef.current,
+              hintsUsed,
+              wrongAttempts: { ...wrongAttemptsRef.current },
+            },
+            false
+          );
         }
-
         return next;
       });
     },
     [hintsUsed, level, store]
   );
 
-  const callbacksRef = useRef({
-    placeTarget,
-    registerMissedAttempt,
-    accurateSnapRadius,
-  });
-  callbacksRef.current = { placeTarget, registerMissedAttempt, accurateSnapRadius };
+  const callbacksRef = useRef({ placeTarget, triggerRejectFeedback, snapRadius, timerActive });
+  callbacksRef.current = { placeTarget, triggerRejectFeedback, snapRadius, timerActive };
 
-  // Stable global pointer + non-passive touchmove listeners for smooth iPad/mobile/desktop dragging
+  // Global pointer + non-passive touch listeners for silky Sticker Life dragging
   useEffect(() => {
     const getAdjustedY = (clientY: number, isTouch: boolean) => (isTouch ? clientY - 56 : clientY);
 
     const handleMoveCoords = (clientX: number, clientY: number) => {
       const curr = draggingRef.current;
-      if (!curr) return;
+      if (!curr || !callbacksRef.current.timerActive) return;
 
       const moved = curr.moved || Math.hypot(clientX - curr.startX, clientY - curr.startY) > 6;
-      let nearMatch = false;
       let hoverSurface: RoomSurface | null = null;
 
       const stageEl = stageRef.current;
@@ -269,13 +393,7 @@ export const LevelPlayScreen: React.FC = () => {
         if (overStage) {
           const pt = clientToRoomCoords(clientX, adjY, rect);
           hoverSurface = surfaceAt(pt.x, pt.y);
-          const dist = distanceBetween(pt, { x: curr.target.x, y: curr.target.y });
-          nearMatch = dist <= callbacksRef.current.accurateSnapRadius;
         }
-      }
-
-      if (!curr.nearMatch && nearMatch) {
-        soundService.playHoverSweetSpot();
       }
 
       const next: DraggingSticker = {
@@ -283,7 +401,7 @@ export const LevelPlayScreen: React.FC = () => {
         clientX,
         clientY,
         moved,
-        nearMatch,
+        nearMatch: false,
         hoverSurface,
       };
       draggingRef.current = next;
@@ -296,8 +414,7 @@ export const LevelPlayScreen: React.FC = () => {
       draggingRef.current = null;
       setDragging(null);
 
-      // Tap without drag leaves sticker selected for tap-to-place!
-      if (!curr.moved) return;
+      if (!curr.moved || !callbacksRef.current.timerActive) return;
 
       const stageEl = stageRef.current;
       if (!stageEl) return;
@@ -308,7 +425,7 @@ export const LevelPlayScreen: React.FC = () => {
       const pt = clientToRoomCoords(clientX, adjY, rect);
       const dist = distanceBetween(pt, { x: curr.target.x, y: curr.target.y });
 
-      if (dist <= callbacksRef.current.accurateSnapRadius) {
+      if (dist <= callbacksRef.current.snapRadius) {
         callbacksRef.current.placeTarget(curr.target);
       } else if (
         clientX >= bounds.left &&
@@ -316,7 +433,7 @@ export const LevelPlayScreen: React.FC = () => {
         adjY >= bounds.top &&
         adjY <= bounds.bottom
       ) {
-        callbacksRef.current.registerMissedAttempt(curr.target);
+        callbacksRef.current.triggerRejectFeedback(curr.target.targetId);
       }
     };
 
@@ -377,6 +494,7 @@ export const LevelPlayScreen: React.FC = () => {
     clientY: number,
     isTouch: boolean
   ) => {
+    if (!timerActive) return;
     soundService.unlockAndStartMusic();
     soundService.playPeel();
     setSelectedTrayTargetId(target.targetId);
@@ -396,37 +514,18 @@ export const LevelPlayScreen: React.FC = () => {
     setDragging(next);
   };
 
-  const handleTrayMouseDown = (
-    e: React.PointerEvent<HTMLButtonElement>,
-    target: LevelStickerTarget
-  ) => {
-    if (e.pointerType === 'touch') return;
-    e.preventDefault();
-    startDrag(target, e.pointerId, e.clientX, e.clientY, false);
-  };
-
-  const handleTrayTouchStart = (
-    e: React.TouchEvent<HTMLButtonElement>,
-    target: LevelStickerTarget
-  ) => {
-    const touch = e.changedTouches[0] ?? e.touches[0];
-    if (!touch) return;
-    e.stopPropagation();
-    startDrag(target, touch.identifier, touch.clientX, touch.clientY, true);
-  };
-
   const handleStageTap = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!selectedTrayTargetId || !stageRef.current || draggingRef.current) return;
+    if (!timerActive || !selectedTrayTargetId || !stageRef.current || draggingRef.current) return;
     const target = unplacedTargets.find((t) => t.targetId === selectedTrayTargetId);
     if (!target) return;
 
     const rect = stageRef.current.getBoundingClientRect();
     const pt = clientToRoomCoords(e.clientX, e.clientY, rect);
     const dist = distanceBetween(pt, { x: target.x, y: target.y });
-    if (dist <= accurateSnapRadius) {
+    if (dist <= snapRadius) {
       placeTarget(target);
     } else {
-      registerMissedAttempt(target);
+      triggerRejectFeedback(target.targetId);
     }
   };
 
@@ -436,30 +535,26 @@ export const LevelPlayScreen: React.FC = () => {
   };
 
   const progressPct = Math.round((placedIds.length / Math.max(1, level.targets.length)) * 100);
-  const draggingStickerDef = dragging ? store.getStickerById(dragging.target.stickerId) : null;
+  const timePct = Math.max(0, Math.min(100, (secondsLeft / Math.max(1, level.timeLimitSeconds)) * 100));
+  const isCriticalTime = secondsLeft <= 15;
+  const isLowTime = secondsLeft <= 30 && !isCriticalTime;
 
+  const draggingStickerDef = dragging ? store.getStickerById(dragging.target.stickerId) : null;
   const stagePixels = roomStagePixels(stageSize.width);
   const draggedPixelW = dragging ? (dragging.target.width / 1000) * stagePixels.fullWidth : 0;
   const draggedPixelH = dragging ? (dragging.target.height / 700) * stagePixels.fullHeight : 0;
 
-  // Accurate drag skew: snaps cleanly to the target wall slope when inside sweet spot, or follows hovered wall!
   const dragSkew = useMemo(() => {
     if (!dragging) return 0;
-    if (dragging.nearMatch) {
-      return surfaceSkewDeg(resolveSurface(dragging.target));
-    }
-    if (dragging.hoverSurface) {
-      // Only skew onto walls if the sticker itself belongs on a wall OR pointer is clearly hovering a wall
-      const targetPlane = resolveSurface(dragging.target);
-      if (targetPlane === 'floor' || targetPlane === 'ceiling') {
-        return 0;
+    const targetPlane = resolveSurface(dragging.target);
+    if (targetPlane === 'left-wall' || targetPlane === 'right-wall') {
+      if (dragging.hoverSurface === 'left-wall' || dragging.hoverSurface === 'right-wall') {
+        return surfaceSkewDeg(dragging.hoverSurface);
       }
-      return surfaceSkewDeg(dragging.hoverSurface);
     }
     return 0;
   }, [dragging]);
 
-  // Split targets by wall vs floor so wall stickers & silhouettes can be clipped accurately to their exact wall polygon
   const partitionTargets = (list: LevelStickerTarget[]) => ({
     leftWall: list.filter((t) => t.zone === 'left-wall'),
     rightWall: list.filter((t) => t.zone === 'right-wall'),
@@ -470,53 +565,40 @@ export const LevelPlayScreen: React.FC = () => {
   const unplacedPartition = useMemo(() => partitionTargets(unplacedTargets), [unplacedTargets]);
 
   /**
-   * Prediction-first decoration: the room starts 100% clean with NO spoiling gray silhouettes!
-   * A target spot ONLY reveals itself when:
-   *  1) The player accurately predicts & drags the sticker into the sweet spot (isNear), OR
-   *  2) The player explicitly taps the Hint Loupe (or gets auto-helped after 3 misses).
+   * Pure guessing: NEVER reveals where a sticker goes while dragging!
+   * Only shows a subtle pulsing sparkle ping AFTER 3+ missed tries on the same sticker
+   * (or if the player taps the optional Hint Loupe button).
    */
-  const renderSilhouetteItem = (target: LevelStickerTarget) => {
+  const renderTargetSpot = (target: LevelStickerTarget) => {
     const isHinted = hintTargetId === target.targetId;
-    const isNear = dragging?.target.targetId === target.targetId && dragging.nearMatch;
-
-    if (!isHinted && !isNear) return null;
-
-    const def = store.getStickerById(target.stickerId);
-    if (!def) return null;
-
-    const frame = stickerFrameStyle({
-      x: target.x,
-      y: target.y,
-      width: target.width,
-      height: target.height,
-      rotation: target.rotation,
-      zone: target.zone,
-    });
+    if (!isHinted) return null;
 
     return (
       <div
-        key={`sil-${target.targetId}`}
+        key={`spot-${target.targetId}`}
         style={{
-          ...frame,
-          zIndex: target.zIndex + 12,
+          left: `${(target.x / 1000) * 100}%`,
+          top: `${(target.y / 700) * 100}%`,
+          transform: 'translate(-50%, -50%)',
+          zIndex: 85,
         }}
-        className={`pointer-events-none absolute transition-opacity duration-150 ${
-          isHinted ? 'animate-pulse' : ''
-        }`}
+        className="pointer-events-none absolute"
       >
-        <div className="relative h-full w-full" style={{ transform: `scaleX(${target.scaleX})` }}>
-          <StickerSilhouette sticker={def} variant={isHinted ? 'room-hint' : 'room-active'} />
-          <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#FDE047]/85 shadow-[0_0_20px_rgba(253,224,71,0.75)]" />
+        <div className="relative flex h-14 w-14 items-center justify-center">
+          <span className="absolute inset-0 rounded-full border-2 border-[#F59E0B] bg-[#FEF08A]/45 animate-ping" />
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#5C4346] bg-[#FEF08A] text-base shadow-md">
+            ✨
+          </span>
         </div>
       </div>
     );
   };
 
+  /** Crisp spring press-down animation on placement, then 100% static & sharp! */
   const renderPlacedSticker = (target: LevelStickerTarget) => {
     const def = store.getStickerById(target.stickerId);
     if (!def) return null;
     const isWall = target.zone === 'left-wall' || target.zone === 'right-wall';
-    const isStandingFloor = target.zone === 'floor';
     const frame = stickerFrameStyle({
       x: target.x,
       y: target.y,
@@ -529,33 +611,20 @@ export const LevelPlayScreen: React.FC = () => {
     return (
       <div
         key={target.targetId}
-        onClick={(e) => {
-          e.stopPropagation();
-          soundService.playReaction(def.interaction.tapReaction);
-        }}
         style={{ ...frame, zIndex: target.zIndex + 20 }}
-        className="touch-sticker absolute cursor-pointer"
+        className="pointer-events-none absolute"
       >
         <motion.div
-          className="relative h-full w-full"
-          initial={{ scale: 1.18, opacity: 0.78 }}
+          className="h-full w-full"
+          initial={{ scale: 1.24, opacity: 0.8 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 22 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 24 }}
         >
-          {/* Subtle grounded contact shadow for standing floor furniture/characters */}
-          {isStandingFloor && (
-            <div
-              className="pointer-events-none absolute bottom-[6%] left-1/2 h-[14%] w-[68%] -translate-x-1/2 rounded-full bg-[#4A354E]/15 blur-[3px]"
-              aria-hidden="true"
-            />
-          )}
           <div className="h-full w-full" style={{ transform: `scaleX(${target.scaleX})` }}>
             <StickerRenderer
               sticker={def}
-              animation={isWall ? 'none' : def.animation.defaultAnimation}
-              livingEnabled={
-                !isWall && store.settings.livingStickersEnabled && !store.settings.reducedMotion
-              }
+              animation="none"
+              livingEnabled={false}
               dieCut={true}
               flatOnWall={isWall}
             />
@@ -567,13 +636,13 @@ export const LevelPlayScreen: React.FC = () => {
 
   return (
     <div className="room-studio flex h-[100dvh] w-full flex-col overflow-hidden select-none">
-      {/* ULTRA-CLEAN COMPACT TOP HUD — maximizes isometric stage size */}
+      {/* POLISHED COMPACT STICKER LIFE TOP HUD WITH DIFFICULTY-SCALED TIMER */}
       <header className="z-20 flex items-center justify-between gap-2 px-3 py-1.5 sm:px-5">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => store.setScreen('home')}
-            className="kawaii-btn flex h-10 w-10 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
+            className="kawaii-btn flex h-10 w-10 items-center justify-center bg-[#FFFDF9] text-[#5C4346]"
             aria-label="Home"
             title="Home"
           >
@@ -582,48 +651,91 @@ export const LevelPlayScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => store.setScreen('level-map')}
-            className="kawaii-btn flex h-10 items-center gap-1.5 bg-[#FFFDF7] px-2.5 text-xs font-extrabold text-[#533C56]"
-            title="All Worlds & Levels"
+            className="kawaii-btn flex h-10 items-center gap-1.5 bg-[#FFFDF9] px-2.5 text-xs font-extrabold text-[#5C4346]"
+            title="All Worlds"
           >
             <Map className="h-4 w-4" />
-            <span className="hidden sm:inline">Worlds</span>
+            <span className="hidden md:inline">Worlds</span>
           </button>
         </div>
 
-        {/* Center Level & World Pill with Warm Progress Bar */}
-        <div className="flex flex-col items-center">
-          <div className="flex flex-col items-center rounded-2xl border-[2.5px] border-[#533C56] bg-[#FFFDF7] px-3.5 py-1 shadow-[0_3px_0_rgba(83,60,86,0.18)] sm:px-5">
+        {/* Center Level Progress Pill + Difficulty-Scaled Countdown Timer */}
+        <div className="flex items-center gap-2">
+          {/* Level + Progress */}
+          <div className="flex flex-col items-center rounded-2xl border-[2.5px] border-[#5C4346] bg-[#FFFDF9] px-3 py-1 shadow-[0_3px_0_rgba(92,67,70,0.18)] sm:px-4">
             <div className="flex items-center gap-1.5">
-              <span className="font-display text-sm font-bold tracking-wide text-[#533C56] sm:text-base">
+              <span className="font-display text-xs font-bold tracking-wide text-[#5C4346] sm:text-sm">
                 LVL {level.levelNumber}
               </span>
               <span
                 style={{ backgroundColor: worldBadge.bg }}
-                className="rounded-full border border-[#533C56] px-2 py-0.2 text-[10px] font-extrabold text-[#3B2354]"
+                className="hidden rounded-full border border-[#5C4346] px-2 text-[10px] font-extrabold text-[#3B2354] sm:inline"
               >
-                {worldBadge.emoji} {worldBadge.label}
+                {worldBadge.emoji} {level.title}
               </span>
               <span
                 style={{ backgroundColor: diffBadge.bg }}
-                className="hidden rounded-full border border-[#533C56] px-2 py-0.2 text-[10px] font-extrabold text-[#3B2354] sm:inline"
+                className="rounded-full border border-[#5C4346] px-1.5 text-[9px] font-extrabold text-[#3B2354]"
               >
-                {level.isProcedural ? '∞ Endless' : diffBadge.label}
+                {diffBadge.label}
               </span>
             </div>
-            <div className="mt-0.5 flex items-center gap-2">
-              <div className="h-2 w-28 overflow-hidden rounded-full border-2 border-[#533C56] bg-[#FEF3C7] sm:w-44">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#FB923C] via-[#FBBF24] to-[#FDE047] transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-              <span className="text-[11px] font-extrabold text-[#7C5B82]">{progressPct}%</span>
+            <div className="relative mt-0.5 h-3 w-24 overflow-hidden rounded-full border-[1.8px] border-[#5C4346] bg-[#FEF3C7] sm:w-36">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#FB923C] to-[#FBBF24] transition-all duration-200"
+                style={{ width: `${progressPct}%` }}
+              />
+              <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black text-[#5C4346]">
+                {progressPct}%
+              </span>
             </div>
           </div>
+
+          {/* Countdown Timer Pill */}
+          <motion.div
+            animate={isCriticalTime && timerActive ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+            transition={isCriticalTime ? { duration: 0.7, repeat: Infinity } : undefined}
+            className={`flex flex-col items-center rounded-2xl border-[2.5px] border-[#5C4346] px-3 py-1 shadow-[0_3px_0_rgba(92,67,70,0.18)] transition-colors ${
+              isCriticalTime
+                ? 'bg-[#FECDD3] text-[#9F1239]'
+                : isLowTime
+                  ? 'bg-[#FEF08A] text-[#854D0E]'
+                  : 'bg-[#FFFDF9] text-[#5C4346]'
+            }`}
+          >
+            <div className="flex items-center gap-1 font-display text-sm font-bold leading-tight sm:text-base">
+              <Clock className="h-3.5 w-3.5" strokeWidth={2.8} />
+              <span>{formatTimer(secondsLeft)}</span>
+            </div>
+            <div className="mt-0.5 h-1.5 w-14 overflow-hidden rounded-full border border-[#5C4346]/60 bg-white/80 sm:w-16">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  isCriticalTime
+                    ? 'bg-[#EF4444]'
+                    : isLowTime
+                      ? 'bg-[#F59E0B]'
+                      : 'bg-[#34D399]'
+                }`}
+                style={{ width: `${timePct}%` }}
+              />
+            </div>
+          </motion.div>
         </div>
 
-        {/* Right Music, Sound & Settings Buttons */}
+        {/* Right Pause, Audio & Settings Buttons */}
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setIsPaused((p) => !p);
+              soundService.playClick();
+            }}
+            className="kawaii-btn flex h-10 w-10 items-center justify-center bg-[#FEF08A] text-[#5C4346]"
+            title={isPaused ? 'Resume Timer' : 'Pause Level'}
+            aria-label={isPaused ? 'Resume' : 'Pause'}
+          >
+            {isPaused ? <Play className="h-4.5 w-4.5 fill-[#5C4346]" /> : <Pause className="h-4.5 w-4.5" />}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -631,31 +743,31 @@ export const LevelPlayScreen: React.FC = () => {
               store.updateSettings({ musicEnabled: next });
               if (next) soundService.unlockAndStartMusic();
             }}
-            className={`kawaii-btn flex h-10 w-10 items-center justify-center ${
-              store.settings.musicEnabled ? 'bg-[#FBCFE8] text-[#533C56]' : 'bg-[#FFFDF7] text-gray-400'
+            className={`kawaii-btn hidden h-10 w-10 items-center justify-center sm:flex ${
+              store.settings.musicEnabled ? 'bg-[#FBCFE8] text-[#5C4346]' : 'bg-[#FFFDF9] text-gray-400'
             }`}
-            title={store.settings.musicEnabled ? 'Mute Music' : 'Play Cozy Music'}
+            title={store.settings.musicEnabled ? 'Mute Music' : 'Play Music'}
             aria-label="Toggle Background Music"
           >
-            <Music className="h-4.5 w-4.5" />
+            <Music className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => store.updateSettings({ soundEnabled: !store.settings.soundEnabled })}
-            className="kawaii-btn hidden h-10 w-10 items-center justify-center bg-[#FFFDF7] text-[#533C56] sm:flex"
-            title={store.settings.soundEnabled ? 'Mute Sound Effects' : 'Enable Sound Effects'}
+            className="kawaii-btn hidden h-10 w-10 items-center justify-center bg-[#FFFDF9] text-[#5C4346] md:flex"
+            title={store.settings.soundEnabled ? 'Mute SFX' : 'Enable SFX'}
             aria-label="Toggle Sound Effects"
           >
             {store.settings.soundEnabled ? (
-              <Volume2 className="h-4.5 w-4.5" />
+              <Volume2 className="h-4 w-4" />
             ) : (
-              <VolumeX className="h-4.5 w-4.5 text-gray-400" />
+              <VolumeX className="h-4 w-4 text-gray-400" />
             )}
           </button>
           <button
             type="button"
             onClick={() => store.setScreen('settings')}
-            className="kawaii-btn flex h-10 w-10 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
+            className="kawaii-btn flex h-10 w-10 items-center justify-center bg-[#FFFDF9] text-[#5C4346]"
             aria-label="Settings"
           >
             <Settings className="h-4.5 w-4.5" />
@@ -663,27 +775,8 @@ export const LevelPlayScreen: React.FC = () => {
         </div>
       </header>
 
-      {/* EXTRA-LARGE FLOATING ISOMETRIC DIORAMA STAGE */}
-      <main className="relative flex min-h-0 flex-1 flex-col items-center px-0.5 py-0">
-        {/* Compact Room Name / Clue Chip */}
-        <div className="mb-0.5 flex shrink-0 items-center justify-center gap-2">
-          <span
-            className={`rounded-full border-2 px-3 py-0.5 text-[11px] font-extrabold shadow-sm transition sm:text-xs ${
-              clueMessage
-                ? 'border-[#F59E0B] bg-[#FEF9C3] text-[#3B2354]'
-                : dragging?.hoverSurface
-                  ? 'border-[#9F7AEA] bg-[#EDE9FE] text-[#3B2354]'
-                  : 'border-[#E7C9A9] bg-[#FFFDF7]/95 text-[#533C56]'
-            }`}
-          >
-            {clueMessage
-              ? clueMessage
-              : dragging?.hoverSurface
-                ? `${dragging.nearMatch ? '✨ Perfect Match — Release to Stick!' : `Predict on ${surfaceLabel(dragging.hoverSurface)}`}`
-                : `${worldBadge.emoji} ${level.title} — Predict & place all ${level.targets.length} decorations!`}
-          </span>
-        </div>
-
+      {/* EXTRA-LARGE ISOMETRIC DIORAMA STAGE */}
+      <main className="relative flex min-h-0 flex-1 flex-col items-center px-0.5">
         <div
           ref={stageContainerRef}
           className="relative flex min-h-0 w-full flex-1 items-center justify-center"
@@ -691,10 +784,10 @@ export const LevelPlayScreen: React.FC = () => {
           <AnimatePresence mode="wait">
             <motion.div
               key={level.levelNumber}
-              initial={{ opacity: 0, scale: 0.92, y: 18 }}
+              initial={{ opacity: 0, scale: 0.93, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: -14 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              exit={{ opacity: 0, scale: 0.95, y: -10 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 24 }}
               className="relative shrink-0 overflow-hidden"
               data-room-window="true"
               style={{ width: stageSize.width, height: stageSize.height }}
@@ -715,60 +808,63 @@ export const LevelPlayScreen: React.FC = () => {
                   <IsometricRoomBackdrop
                     themeId={level.themeId}
                     customization={level.customization}
-                    activeSurface={dragging?.hoverSurface ?? null}
                     transparentBackdrop={true}
                   />
 
-                  {/* LEFT WALL CLIPPED LAYER — guarantees 100% accurate flush wall display */}
+                  {/* LEFT WALL CLIPPED LAYER */}
                   <div
                     className="pointer-events-none absolute inset-0"
                     style={{ clipPath: WALL_POLYGONS['left-wall'].cssClipPath, zIndex: 10 }}
                   >
-                    {unplacedPartition.leftWall.map(renderSilhouetteItem)}
-                    <div className="pointer-events-auto contents">
-                      {placedPartition.leftWall.map(renderPlacedSticker)}
-                    </div>
+                    {unplacedPartition.leftWall.map(renderTargetSpot)}
+                    {placedPartition.leftWall.map(renderPlacedSticker)}
                   </div>
 
-                  {/* RIGHT WALL CLIPPED LAYER — guarantees 100% accurate flush wall display */}
+                  {/* RIGHT WALL CLIPPED LAYER */}
                   <div
                     className="pointer-events-none absolute inset-0"
                     style={{ clipPath: WALL_POLYGONS['right-wall'].cssClipPath, zIndex: 11 }}
                   >
-                    {unplacedPartition.rightWall.map(renderSilhouetteItem)}
-                    <div className="pointer-events-auto contents">
-                      {placedPartition.rightWall.map(renderPlacedSticker)}
-                    </div>
+                    {unplacedPartition.rightWall.map(renderTargetSpot)}
+                    {placedPartition.rightWall.map(renderPlacedSticker)}
                   </div>
 
-                  {/* FLOOR, RUGS & STANDING OBJECTS LAYER */}
+                  {/* FLOOR, RUGS & 3D ISOMETRIC FURNITURE LAYER */}
                   <div className="pointer-events-none absolute inset-0" style={{ zIndex: 15 }}>
-                    {unplacedPartition.floorAndOther.map(renderSilhouetteItem)}
-                    <div className="pointer-events-auto contents">
-                      {placedPartition.floorAndOther.map(renderPlacedSticker)}
-                    </div>
+                    {unplacedPartition.floorAndOther.map(renderTargetSpot)}
+                    {placedPartition.floorAndOther.map(renderPlacedSticker)}
                   </div>
 
-                  {/* SNAP SPARKLE BURSTS */}
-                  {bursts.map((b) => (
+                  {/* DELICATE SNAP SPARKLE POP BURSTS */}
+                  {sparkles.map((sp) => (
                     <div
-                      key={b.id}
+                      key={sp.id}
                       style={{
-                        left: `${(b.x / 1000) * 100}%`,
-                        top: `${(b.y / 700) * 100}%`,
+                        left: `${(sp.x / 1000) * 100}%`,
+                        top: `${(sp.y / 700) * 100}%`,
                         transform: 'translate(-50%, -50%)',
-                        zIndex: 80,
+                        zIndex: 90,
                       }}
                       className="pointer-events-none absolute"
                     >
-                      <motion.div
-                        initial={{ scale: 0.5, opacity: 1, y: 0 }}
-                        animate={{ scale: 1.5, opacity: 0, y: -38 }}
-                        transition={{ duration: 0.75 }}
-                        className="whitespace-nowrap text-2xl font-black"
-                      >
-                        ✨ {b.emoji} ✨
-                      </motion.div>
+                      {[
+                        { dx: -26, dy: -22, color: '#FDE047' },
+                        { dx: 28, dy: -18, color: '#F9A8D4' },
+                        { dx: -20, dy: 20, color: '#7DD3FC' },
+                        { dx: 24, dy: 22, color: '#6EE7B7' },
+                        { dx: 0, dy: -32, color: '#FEF08A' },
+                      ].map((dot, idx) => (
+                        <motion.span
+                          key={idx}
+                          initial={{ x: 0, y: 0, scale: 0.4, opacity: 1 }}
+                          animate={{ x: dot.dx, y: dot.dy, scale: 1.2, opacity: 0 }}
+                          transition={{ duration: 0.52, ease: 'easeOut' }}
+                          style={{ color: dot.color }}
+                          className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 text-lg font-black drop-shadow-sm"
+                        >
+                          ✦
+                        </motion.span>
+                      ))}
                     </div>
                   ))}
                 </div>
@@ -776,28 +872,25 @@ export const LevelPlayScreen: React.FC = () => {
             </motion.div>
           </AnimatePresence>
 
-          {/* FLOATING MAGNIFYING GLASS HINT BUTTON (Bottom-Right of Room, like Image 3!) */}
+          {/* OPTIONAL MAGNIFYING GLASS HINT LOUPE (Bottom-Right) */}
           {unplacedTargets.length > 0 && (
             <button
               type="button"
-              onClick={handleHintButton}
-              className="kawaii-btn absolute bottom-3 right-3 z-30 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFFDF7] text-[#533C56] sm:bottom-4 sm:right-5 sm:h-14 sm:w-14"
-              title="Show sticker spot hint"
-              aria-label="Hint: Highlight where a sticker belongs"
+              onClick={handleHintLoupe}
+              className="kawaii-btn absolute bottom-3 right-3 z-30 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFFDF9] text-[#5C4346] sm:bottom-4 sm:right-5 sm:h-14 sm:w-14"
+              title="Hint"
+              aria-label="Show hint for one sticker"
             >
               <Search className="h-6 w-6 text-[#38BDF8]" strokeWidth={2.8} />
-              <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#533C56] bg-[#FDE047] text-[10px] font-black text-[#3B2354]">
-                ✨
-              </span>
             </button>
           )}
         </div>
       </main>
 
-      {/* COZY PEACH STICKER-SHEET BOTTOM TRAY (matching My Sticker Room) */}
-      <section className="sticker-tray-paper relative z-20 border-t-[3px] border-[#533C56] px-2 pb-3 pt-2.5 shadow-[0_-6px_18px_rgba(83,60,86,0.12)] sm:px-5">
-        {/* Perched Counter Pill (22/33 style) */}
-        <div className="absolute -top-5 left-4 rounded-xl border-[2.5px] border-[#533C56] bg-[#FFFDF7] px-3 py-0.5 font-display text-xs font-bold text-[#533C56] shadow-sm sm:text-sm">
+      {/* WARM PEACH STICKER-SHEET BOTTOM TRAY WITH BIGGER STICKER PREVIEWS */}
+      <section className="sticker-tray-paper relative z-20 border-t-[3px] border-[#5C4346] px-2 pb-2.5 pt-2 shadow-[0_-6px_18px_rgba(92,67,70,0.12)] sm:px-5">
+        {/* Perched Counter Pill (e.g. 12/20) */}
+        <div className="absolute -top-5 left-4 rounded-xl border-[2.5px] border-[#5C4346] bg-[#FFFDF9] px-3 py-0.5 font-display text-xs font-bold text-[#5C4346] shadow-sm sm:text-sm">
           {placedIds.length}/{level.targets.length}
         </div>
 
@@ -805,8 +898,8 @@ export const LevelPlayScreen: React.FC = () => {
           {unplacedTargets.length > 5 && (
             <button
               type="button"
-              onClick={() => scrollTrayBy(-220)}
-              className="kawaii-btn flex h-12 w-9 shrink-0 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
+              onClick={() => scrollTrayBy(-240)}
+              className="kawaii-btn flex h-12 w-9 shrink-0 items-center justify-center bg-[#FFFDF9] text-[#5C4346]"
               aria-label="Scroll stickers left"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -815,11 +908,11 @@ export const LevelPlayScreen: React.FC = () => {
 
           <div
             ref={trayScrollRef}
-            className="kawaii-scroll flex flex-1 items-center gap-3 overflow-x-auto pb-1 pt-1"
+            className="kawaii-scroll flex flex-1 items-center gap-3 overflow-x-auto pb-0.5 pt-0.5"
           >
             {unplacedTargets.length === 0 ? (
-              <div className="flex h-20 w-full items-center justify-center font-display text-lg font-bold text-[#533C56]">
-                🎉 Every sticker placed! Room Complete!
+              <div className="flex h-[5.2rem] w-full items-center justify-center font-display text-lg font-bold text-[#5C4346]">
+                ✨ {level.title} Complete!
               </div>
             ) : (
               unplacedTargets.map((target) => {
@@ -827,35 +920,51 @@ export const LevelPlayScreen: React.FC = () => {
                 if (!def) return null;
                 const isBeingDragged = dragging?.target.targetId === target.targetId;
                 const isSelected = selectedTrayTargetId === target.targetId;
-                const isHinted = hintTargetId === target.targetId;
+                const isRejected = rejectedTargetId === target.targetId;
 
                 return (
-                  <button
+                  <motion.button
                     key={target.targetId}
                     type="button"
-                    onPointerDown={(e) => handleTrayMouseDown(e, target)}
-                    onTouchStart={(e) => handleTrayTouchStart(e, target)}
+                    animate={isRejected ? { x: [0, -7, 7, -4, 4, 0] } : { x: 0 }}
+                    transition={{ duration: 0.36 }}
+                    onPointerDown={(e) => {
+                      if (e.pointerType === 'touch') return;
+                      e.preventDefault();
+                      startDrag(target, e.pointerId, e.clientX, e.clientY, false);
+                    }}
+                    onTouchStart={(e) => {
+                      const touch = e.changedTouches[0] ?? e.touches[0];
+                      if (!touch) return;
+                      e.stopPropagation();
+                      startDrag(target, touch.identifier, touch.clientX, touch.clientY, true);
+                    }}
                     onContextMenu={(e) => e.preventDefault()}
-                    className={`touch-sticker relative flex h-[4.4rem] w-[4.4rem] shrink-0 flex-col items-center justify-center rounded-2xl p-1.5 transition sm:h-20 sm:w-20 ${
+                    className={`touch-sticker relative flex h-[4.8rem] w-[4.8rem] shrink-0 flex-col items-center justify-center rounded-2xl p-1 transition-transform sm:h-[5.4rem] sm:w-[5.4rem] ${
                       isBeingDragged
                         ? 'scale-95 bg-transparent'
-                        : isHinted
-                          ? 'animate-bounce border-[2.5px] border-[#F59E0B] bg-[#FEF08A]/85 shadow-[0_4px_0_#533C56]'
-                          : isSelected
-                            ? '-translate-y-1.5 border-[2.5px] border-[#533C56] bg-[#FFFDF7]/90 shadow-[0_4px_0_#533C56]'
-                            : 'hover:-translate-y-1'
+                        : isSelected
+                          ? '-translate-y-1 border-[2.5px] border-[#5C4346] bg-[#FFFDF9]/95 shadow-[0_3px_0_#5C4346]'
+                          : 'hover:-translate-y-1'
                     }`}
-                    title={`Drag ${def.name} into the room!`}
+                    title={def.name}
                   >
-                    <div className="pointer-events-none h-14 w-14 sm:h-16 sm:w-16">
+                    <div
+                      className="pointer-events-none h-16 w-16 sm:h-[4.4rem] sm:w-[4.4rem]"
+                      style={{ transform: `scaleX(${target.scaleX})` }}
+                    >
                       {isBeingDragged ? (
-                        /* Authentic peeled-off sticker shadow left on the peach sheet! */
                         <StickerSilhouette sticker={def} variant="tray-peeled" />
                       ) : (
-                        <StickerRenderer sticker={def} livingEnabled={false} dieCut={true} />
+                        <StickerRenderer
+                          sticker={def}
+                          animation="none"
+                          livingEnabled={false}
+                          dieCut={true}
+                        />
                       )}
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })
             )}
@@ -864,8 +973,8 @@ export const LevelPlayScreen: React.FC = () => {
           {unplacedTargets.length > 5 && (
             <button
               type="button"
-              onClick={() => scrollTrayBy(220)}
-              className="kawaii-btn flex h-12 w-9 shrink-0 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
+              onClick={() => scrollTrayBy(240)}
+              className="kawaii-btn flex h-12 w-9 shrink-0 items-center justify-center bg-[#FFFDF9] text-[#5C4346]"
               aria-label="Scroll stickers right"
             >
               <ChevronRight className="h-5 w-5" />
@@ -874,7 +983,7 @@ export const LevelPlayScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* FLOATING DRAGGED STICKER HELD BY PASTEL-BLUE TWEEZERS (1:1 Room Scale!) */}
+      {/* FLOATING DRAGGED STICKER HELD BY PASTEL-BLUE TWEEZERS AT 1:1 ROOM SCALE (NO SPOT SPOILERS!) */}
       {dragging && draggingStickerDef && (
         <div
           style={{
@@ -882,24 +991,25 @@ export const LevelPlayScreen: React.FC = () => {
             top: dragging.isTouch ? dragging.clientY - 56 : dragging.clientY,
             width: draggedPixelW,
             height: draggedPixelH,
-            transform: `translate(-50%, -50%) scale(${dragging.nearMatch ? 1.04 : 1.08})`,
+            transform: 'translate(-50%, -50%) scale(1.06)',
           }}
-          className="pointer-events-none fixed z-50 transition-transform duration-75"
+          className="pointer-events-none fixed z-50"
         >
-          {/* Skewed Sticker Body matching wall/floor angle */}
           <div
             className="h-full w-full transition-transform duration-100"
             style={{
               transform: `skewY(${dragSkew}deg) scaleX(${dragging.target.scaleX})`,
-              filter: dragging.nearMatch
-                ? 'drop-shadow(0 0 14px rgba(253, 224, 71, 0.95))'
-                : 'drop-shadow(0 14px 16px rgba(59, 35, 84, 0.28))',
+              filter: 'drop-shadow(0 14px 16px rgba(92, 67, 70, 0.26))',
             }}
           >
-            <StickerRenderer sticker={draggingStickerDef} livingEnabled={false} dieCut={true} />
+            <StickerRenderer
+              sticker={draggingStickerDef}
+              animation="none"
+              livingEnabled={false}
+              dieCut={true}
+            />
           </div>
 
-          {/* Kawaii Pastel-Blue Tweezers gripping the bottom-right corner */}
           <div
             className="pointer-events-none absolute"
             style={{
@@ -909,10 +1019,108 @@ export const LevelPlayScreen: React.FC = () => {
               height: Math.max(70, draggedPixelW * 0.74),
             }}
           >
-            <StickerTweezers nearMatch={dragging.nearMatch} className="h-full w-full" />
+            <StickerTweezers nearMatch={false} className="h-full w-full" />
           </div>
         </div>
       )}
+
+      {/* PAUSE OVERLAY */}
+      <AnimatePresence>
+        {isPaused && !timedOut && !completionResult && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#3B2354]/45 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.85, y: 16 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="kawaii-card flex w-full max-w-sm flex-col items-center gap-4 bg-[#FFFDF9] p-6 text-center"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#5C4346] bg-[#FEF08A]">
+                <Pause className="h-7 w-7 text-[#5C4346]" />
+              </div>
+              <h2 className="font-display text-2xl font-bold text-[#5C4346]">Game Paused</h2>
+              <p className="text-xs font-bold text-[#7C5B62]">
+                Level {level.levelNumber}: {level.title} • {formatTimer(secondsLeft)} left
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPaused(false);
+                  soundService.playClick();
+                }}
+                className="kawaii-btn flex w-full items-center justify-center gap-2 bg-gradient-to-r from-[#6EE7B7] to-[#FEF08A] py-3 font-display text-lg font-bold text-[#3B2354]"
+              >
+                <Play className="h-5 w-5 fill-[#3B2354]" /> Resume
+              </button>
+              <div className="flex w-full gap-2">
+                <button
+                  type="button"
+                  onClick={clearAndRestartBoard}
+                  className="kawaii-btn flex flex-1 items-center justify-center gap-1 bg-white py-2.5 text-xs font-extrabold text-[#5C4346]"
+                >
+                  <RotateCcw className="h-4 w-4" /> Restart
+                </button>
+                <button
+                  type="button"
+                  onClick={() => store.setScreen('level-map')}
+                  className="kawaii-btn flex flex-1 items-center justify-center gap-1 bg-[#E0F2FE] py-2.5 text-xs font-extrabold text-[#5C4346]"
+                >
+                  <Map className="h-4 w-4" /> Worlds
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* TIME'S UP OVERLAY */}
+      <AnimatePresence>
+        {timedOut && !completionResult && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#3B2354]/45 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.8, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+              className="kawaii-card flex w-full max-w-md flex-col items-center bg-gradient-to-b from-[#FFFDF9] to-[#FFE4E6]/60 p-6 text-center sm:p-8"
+            >
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-[2.5px] border-[#5C4346] bg-[#FECDD3]">
+                <Clock className="h-8 w-8 text-[#9F1239]" />
+              </div>
+
+              <h2 className="mt-3 font-display text-3xl font-bold text-[#5C4346]">Time’s Up!</h2>
+              <p className="mt-1 text-sm font-bold text-[#7C5B62]">
+                You placed <strong>{placedIds.length} / {level.targets.length}</strong> stickers in{' '}
+                <strong>{level.title}</strong>!
+              </p>
+
+              <button
+                type="button"
+                onClick={clearAndRestartBoard}
+                className="kawaii-btn mt-5 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-[#FDBA74] via-[#F9A8D4] to-[#FDE047] py-3.5 font-display text-xl font-bold text-[#5C4346]"
+              >
+                <RotateCcw className="h-5 w-5" /> Try Again ({formatTimer(level.timeLimitSeconds)})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => store.setScreen('level-map')}
+                className="kawaii-btn mt-3 flex w-full items-center justify-center gap-1.5 bg-[#E0F2FE] py-2.5 text-xs font-extrabold text-[#5C4346]"
+              >
+                <Map className="h-4 w-4" /> Back to Worlds
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* LEVEL COMPLETE CELEBRATION OVERLAY */}
       <AnimatePresence>
@@ -924,76 +1132,65 @@ export const LevelPlayScreen: React.FC = () => {
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#3B2354]/45 p-4 backdrop-blur-sm"
           >
             <motion.div
-              initial={{ scale: 0.75, y: 20 }}
+              initial={{ scale: 0.78, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-              className="kawaii-card flex w-full max-w-md flex-col items-center bg-gradient-to-b from-[#FFFDF7] to-[#FEF3C7]/60 p-6 text-center sm:p-8"
+              className="kawaii-card flex w-full max-w-md flex-col items-center bg-gradient-to-b from-[#FFFDF9] to-[#FEF3C7]/60 p-6 text-center sm:p-8"
             >
-              <span className="rounded-full border-2 border-[#533C56] bg-[#6EE7B7] px-4 py-1 text-xs font-extrabold text-[#3B2354]">
-                ✨ Room {level.levelNumber} Complete!
+              <span className="rounded-full border-2 border-[#5C4346] bg-[#6EE7B7] px-4 py-1 text-xs font-extrabold text-[#3B2354]">
+                ✨ Level {level.levelNumber} Complete!
               </span>
 
-              <h2 className="mt-3 font-display text-3xl font-bold text-[#3B2354]">
-                {level.title}
-              </h2>
-
-              <p className="mt-1 text-xs font-bold text-[#7C5B82]">
-                Next up: A brand-new room awaits in Level {level.levelNumber + 1}!
-              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-[#5C4346]">{level.title}</h2>
 
               <div className="my-4 flex items-center gap-3">
-                {[1, 2, 3].map((n) => {
-                  const lit = n <= completionResult.starsEarned;
-                  return (
-                    <motion.div
-                      key={n}
-                      initial={{ scale: 0, rotate: -25 }}
-                      animate={{ scale: 1, rotate: 0 }}
-                      transition={{ delay: n * 0.14, type: 'spring' }}
-                    >
-                      <Star
-                        className={`h-12 w-12 ${
-                          lit
-                            ? 'fill-[#FDE047] text-[#533C56] drop-shadow-md'
-                            : 'fill-[#E2E8F0] text-[#94A3B8]'
-                        }`}
-                      />
-                    </motion.div>
-                  );
-                })}
+                {[1, 2, 3].map((n) => (
+                  <motion.div
+                    key={n}
+                    initial={{ scale: 0, rotate: -25 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ delay: n * 0.12, type: 'spring', stiffness: 320, damping: 16 }}
+                  >
+                    <Star
+                      className={`h-12 w-12 ${
+                        n <= completionResult.starsEarned
+                          ? 'fill-[#FDE047] text-[#5C4346] drop-shadow-md'
+                          : 'fill-[#E2E8F0] text-[#94A3B8]'
+                      }`}
+                    />
+                  </motion.div>
+                ))}
               </div>
 
-              <div className="mb-5 rounded-2xl border-2 border-[#E7C9A9] bg-white px-5 py-2 text-sm font-extrabold text-[#3B2354]">
-                Reward: <span className="text-[#EA580C]">+{completionResult.rewardCoins} ⭐ Stars</span>
+              <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+                <span className="rounded-2xl border-2 border-[#E7C9A9] bg-white px-4 py-1.5 text-sm font-extrabold text-[#5C4346]">
+                  +{completionResult.rewardCoins} ⭐ Stars
+                </span>
+                <span className="flex items-center gap-1 rounded-2xl border-2 border-[#A7F3D0] bg-[#ECFDF5] px-4 py-1.5 text-sm font-extrabold text-[#065F46]">
+                  <Clock className="h-4 w-4" /> {formatTimer(completionResult.timeRemaining)} left
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={() => store.startLevel(level.levelNumber + 1)}
-                className="kawaii-btn flex w-full items-center justify-center gap-2 bg-gradient-to-r from-[#FDBA74] via-[#F9A8D4] to-[#FDE047] py-3.5 font-display text-xl font-bold text-[#3B2354]"
+                className="kawaii-btn flex w-full items-center justify-center gap-2 bg-gradient-to-r from-[#FDBA74] via-[#F9A8D4] to-[#FDE047] py-3.5 font-display text-xl font-bold text-[#5C4346]"
               >
-                Next Room (Lv.{level.levelNumber + 1}) <ArrowRight className="h-5 w-5" />
+                Next World (Lv.{level.levelNumber + 1}) <ArrowRight className="h-5 w-5" />
               </button>
 
               <div className="mt-3 flex w-full gap-2">
                 <button
                   type="button"
                   onClick={() => store.setScreen('level-map')}
-                  className="kawaii-btn flex flex-1 items-center justify-center gap-1.5 bg-[#E0F2FE] py-2.5 text-xs font-extrabold text-[#3B2354]"
+                  className="kawaii-btn flex flex-1 items-center justify-center gap-1.5 bg-[#E0F2FE] py-2.5 text-xs font-extrabold text-[#5C4346]"
                 >
                   <Map className="h-4 w-4" /> World Map
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setPlacedIds([]);
-                    wrongAttemptsRef.current = {};
-                    setHintsUsed(0);
-                    setHintTargetId(null);
-                    setClueMessage(null);
-                    setCompletionResult(null);
-                  }}
-                  className="kawaii-btn flex items-center justify-center gap-1 bg-white px-4 py-2.5 text-xs font-extrabold text-[#3B2354]"
+                  onClick={clearAndRestartBoard}
+                  className="kawaii-btn flex items-center justify-center gap-1 bg-white px-4 py-2.5 text-xs font-extrabold text-[#5C4346]"
                 >
                   <RotateCcw className="h-4 w-4" /> Replay
                 </button>

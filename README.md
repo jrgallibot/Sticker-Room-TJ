@@ -1,18 +1,20 @@
 # TJ Sticktopia (STICKER ROOM)
 
-**Predict. Stick. Decorate.** — *A cozy isometric sticker-decoration leveling game.*
+**Design. Stick. Decorate.** — *A cozy isometric sticker-decoration leveling game.*
 
-TJ Sticktopia is a child-safe (ages 6+), offline-first, cross-platform kawaii isometric decoration game. Progress level by level through unique miniature worlds — **Houses, Playgrounds, Shops, Cities, Outdoor Scenes, and Fantasy Worlds** — predicting where every decoration belongs and placing it accurately onto isometric walls and floors using pastel-blue sticker tweezers.
+TJ Sticktopia is a child-safe (ages 6+), offline-first, cross-platform kawaii isometric decoration game. Progress level by level through unique miniature worlds — **Houses, Playgrounds, Shops, Cities, Outdoor Scenes, and Fantasy Worlds** — deciding for yourself where to place every decoration onto crisp, static isometric walls and floors using pastel-blue sticker tweezers.
 
 ---
 
 ## Core Features
 
-- **Pure Leveling Decoration Gameplay**: Focused entirely on rewarding level-by-level world decoration. Every stage starts completely clean with **no spoiling gray silhouettes** — players look at each sticker in the tray, predict where it belongs in the scene, and feel a warm golden lock-on shimmer when they hit the right spot (with an optional magnifying-glass **Hint** button whenever needed).
-- **Precision Isometric Wall & Floor Projection**: Unified isometric geometry engine (`roomSpace.ts`) calculates exact wall slopes (`±22.98°`), clips wall-mounted decorations cleanly inside their left/right wall polygons (clear of baseboards, seams, and top rims), applies tight flat wall-contact shadows (`flatOnWall`), and keeps standing floor furniture and characters upright with subtle grounded shadows.
+- **Sticker Life Style Leveling Gameplay**: Focused entirely on crisp isometric sticker-room decoration. Every room starts **100% clean** with zero cluttered gray shadows — peel each 3D isometric decoration from the peach sticker-sheet tray with pastel-blue tweezers and place it onto its **exact curated spot**. Dropping an item in the wrong spot rejects it back to the tray; bringing it over its true spot reveals a soft matching shadow and snaps it cleanly into place (with an optional bottom-right magnifying-glass Hint button if ever needed).
+- **True 3D Isometric Furniture & Wall Accuracy**: Handcrafted 3D isometric furniture (`isoSvg.ts`) aligned to the exact `±22.98°` room axes (`scaleX: 1` flush against the Left Wall, `scaleX: -1` flush against the Right Wall), foot-anchored floor coordinates, automatic painter's-algorithm depth sorting & tabletop layering, and strict wall-polygon clipping.
+- **Crisp, Static Display**: Zero distracting moving, bouncing, or wiggling sticker animations — every placed sticker stays clean and still.
+- **Difficulty-Scaled Countdown Timer**: Every level includes a live countdown timer scaled to both difficulty and sticker count (generous on Easy, progressively brisker across Medium, Hard, and Master), with Pause/Resume, color-coded urgency warnings, remaining-time badges on victory, and an encouraging Time's Up retry modal.
 - **Brand-New World in Every Level**:
-  - **15 Handcrafted Campaign Worlds** (Levels 1–15) — each with a unique isometric architectural diorama and **12 to 22 layered decorations**.
-  - **Endless Multi-World Mode** (Level 16 → ∞) — deterministic procedural worlds cycling across houses, playgrounds, cities, shops, outdoor scenes, and fantasy rooms so consecutive levels never repeat the same architecture.
+  - **15 Handcrafted Campaign Worlds** (Levels 1–15) — each with a unique isometric architectural diorama and **18 to 26 layered decorations**.
+  - **Endless Multi-World Mode** (Level 16 → ∞) — deterministic procedural worlds cycling across houses, playgrounds, cities, shops, outdoor scenes, and fantasy rooms with **20 to 26 decorations** per level.
 - **Diverse Isometric Diorama Architectures**:
   - **🏠 Houses**: Pastel Dream Bedroom, Bubble Bath Spa House, Sunlit Home Kitchen, Japanese Zen Tea House.
   - **🛝 Playgrounds**: Sunny Park Playground (open sky, white picket fence, hedges, striped lawn, sand play-pit & stepping stones).

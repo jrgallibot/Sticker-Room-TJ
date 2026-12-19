@@ -4,7 +4,9 @@ import type {
   ChallengeProgress,
   FusionDiscovery,
   LevelCompletionRecord,
+  LevelInProgressRecord,
   LivingAnimationType,
+  PlacedLevelDecoration,
   PlayerProfile,
   PlayerSettings,
   RoomCustomization,
@@ -252,6 +254,7 @@ interface GameStoreState {
   highestUnlockedLevel: number;
   activeLevelNumber: number;
   levelCompletions: Record<number, LevelCompletionRecord>;
+  levelProgress: Record<number, LevelInProgressRecord>;
   lastSavedAt: string | null;
   toast: ToastMessage | null;
 
@@ -264,9 +267,15 @@ interface GameStoreState {
 
   // Level-based gameplay (My Sticker Room / Dreamy Room style)
   startLevel: (levelNumber: number) => void;
+  saveLevelProgress: (
+    progress: Omit<LevelInProgressRecord, 'updatedAt'>,
+    immediate?: boolean
+  ) => void;
+  clearLevelProgress: (levelNumber: number) => void;
   completeLevel: (
     level: RoomLevelDefinition,
-    hintsUsed: number
+    hintsUsed: number,
+    placedDecorations?: PlacedLevelDecoration[]
   ) => { starsEarned: number; rewardCoins: number; newlyUnlockedNext: boolean };
   saveCompletedLevelAsFreeRoom: (level: RoomLevelDefinition) => RoomData;
 
@@ -375,6 +384,51 @@ function normalizeSessionId(name: string): string {
   return `sess_${clean || 'player'}`;
 }
 
+function progressStorageKey(sessionId: string | null): string {
+  return `sticktopia_level_progress_${sessionId ?? 'default'}`;
+}
+
+function writeProgressBackup(
+  sessionId: string | null,
+  progress: Record<number, LevelInProgressRecord>
+) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(progressStorageKey(sessionId), JSON.stringify(progress));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function readProgressBackup(
+  sessionId: string | null
+): Record<number, LevelInProgressRecord> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(progressStorageKey(sessionId));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<number, LevelInProgressRecord>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function mergeLevelProgress(
+  idbProgress: Record<number, LevelInProgressRecord> | undefined,
+  backupProgress: Record<number, LevelInProgressRecord>
+): Record<number, LevelInProgressRecord> {
+  const merged: Record<number, LevelInProgressRecord> = { ...(idbProgress ?? {}) };
+  for (const [key, rec] of Object.entries(backupProgress)) {
+    const lv = Number(key);
+    const existing = merged[lv];
+    if (!existing || new Date(rec.updatedAt).getTime() >= new Date(existing.updatedAt).getTime()) {
+      merged[lv] = rec;
+    }
+  }
+  return merged;
+}
+
 function detectInitialScreen(): ScreenId {
   if (typeof window === 'undefined') return 'front-page';
   // Installed Android APK or installed iOS/Android Home Screen PWA:
@@ -408,6 +462,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   highestUnlockedLevel: 1,
   activeLevelNumber: 1,
   levelCompletions: {},
+  levelProgress: {},
   lastSavedAt: null,
   toast: null,
 
@@ -477,6 +532,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         highestUnlockedLevel: Math.max(1, snapshot.highestUnlockedLevel ?? 1),
         activeLevelNumber: Math.max(1, snapshot.activeLevelNumber ?? 1),
         levelCompletions: snapshot.levelCompletions ?? {},
+        levelProgress: mergeLevelProgress(snapshot.levelProgress, readProgressBackup(sessionId)),
         snapToGrid: mergedSettings.snapToGridDefault,
         lastSavedAt: snapshot.savedAt,
       });
@@ -540,6 +596,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       highestUnlockedLevel: state.highestUnlockedLevel,
       activeLevelNumber: state.activeLevelNumber,
       levelCompletions: state.levelCompletions,
+      levelProgress: state.levelProgress,
       savedAt,
     };
 
@@ -622,6 +679,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       highestUnlockedLevel: 1,
       activeLevelNumber: 1,
       levelCompletions: {},
+      levelProgress: {},
       currentScreen: 'home',
     });
 
@@ -678,6 +736,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       highestUnlockedLevel: Math.max(1, snap.highestUnlockedLevel ?? 1),
       activeLevelNumber: Math.max(1, snap.activeLevelNumber ?? 1),
       levelCompletions: snap.levelCompletions ?? {},
+      levelProgress: mergeLevelProgress(snap.levelProgress, readProgressBackup(sessionId)),
       currentScreen: 'home',
     });
 
@@ -720,10 +779,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   startNewGame: () => {
     const freshRoom = createStarterRoom();
     const freshChallenges = buildInitialChallenges();
+    writeProgressBackup(get().activeSessionId, {});
     set((s) => ({
       highestUnlockedLevel: 1,
       activeLevelNumber: 1,
       levelCompletions: {},
+      levelProgress: {},
       rooms: [freshRoom],
       activeRoomId: freshRoom.id,
       selectedObjectIds: [],
@@ -762,7 +823,36 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     scheduleSave(get);
   },
 
-  completeLevel: (level, hintsUsed) => {
+  saveLevelProgress: (progress, immediate = false) => {
+    const record: LevelInProgressRecord = {
+      ...progress,
+      secondsLeft: Math.max(0, Math.round(progress.secondsLeft)),
+      updatedAt: new Date().toISOString(),
+    };
+    const nextMap: Record<number, LevelInProgressRecord> = {
+      ...get().levelProgress,
+      [progress.levelNumber]: record,
+    };
+    writeProgressBackup(get().activeSessionId, nextMap);
+    set({ levelProgress: nextMap });
+    if (immediate) {
+      get().persistNow().catch(() => {});
+    } else {
+      scheduleSave(get);
+    }
+  },
+
+  clearLevelProgress: (levelNumber) => {
+    const current = get().levelProgress;
+    if (!current[levelNumber]) return;
+    const nextMap = { ...current };
+    delete nextMap[levelNumber];
+    writeProgressBackup(get().activeSessionId, nextMap);
+    set({ levelProgress: nextMap });
+    scheduleSave(get);
+  },
+
+  completeLevel: (level, hintsUsed, placedDecorations) => {
     const s = get();
     const starsEarned = hintsUsed === 0 ? 3 : hintsUsed <= 2 ? 2 : 1;
     const prev = s.levelCompletions[level.levelNumber];
@@ -771,7 +861,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nextHighest = Math.max(s.highestUnlockedLevel, level.levelNumber + 1);
     const newlyUnlockedNext = nextHighest > s.highestUnlockedLevel;
 
-    // Also unlock any stickers featured in this level for the player's Sticker Book & Sandbox!
+    // Also unlock any stickers featured in this level
     const featuredIds = level.targets.map((t) => t.stickerId);
     const mergedUnlocked = Array.from(new Set([...s.unlockedStickerIds, ...featuredIds]));
 
@@ -779,9 +869,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nextStarsTotal = s.profile.stars + rewardCoins;
     const nextLevelBadge = Math.floor(nextStarsTotal / 40) + 1;
 
+    const nextProgress = { ...s.levelProgress };
+    delete nextProgress[level.levelNumber];
+    writeProgressBackup(s.activeSessionId, nextProgress);
+
     set((state) => ({
       highestUnlockedLevel: nextHighest,
       unlockedStickerIds: mergedUnlocked,
+      levelProgress: nextProgress,
       levelCompletions: {
         ...state.levelCompletions,
         [level.levelNumber]: {
@@ -789,6 +884,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           starsEarned: bestStars,
           completedAt: new Date().toISOString(),
           hintsUsed,
+          placedDecorations: placedDecorations ?? prev?.placedDecorations,
         },
       },
       profile: {

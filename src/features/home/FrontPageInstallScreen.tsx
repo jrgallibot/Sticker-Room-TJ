@@ -238,7 +238,7 @@ export const FrontPageInstallScreen: React.FC = () => {
 
   const activeShowcase = HERO_SHOWCASE_ROOMS[showcaseIdx];
   const showcaseTheme = ROOM_THEMES_BY_ID[activeShowcase.themeId];
-  const livingAllowed = !store.settings.reducedMotion;
+  const livingAllowed = false;
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-hidden bg-sticktopia-pattern">

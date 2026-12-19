@@ -28,8 +28,26 @@ export const HomeDashboardScreen: React.FC = () => {
   const [confirmNewGame, setConfirmNewGame] = useState(false);
   const installed = isInstalledApp();
 
-  const nextLevelNum = store.highestUnlockedLevel;
+  // If player has an in-progress level (e.g. accidentally exited), surface it right on the Home hero card!
+  const activeSavedProgress = useMemo(() => {
+    const entries = Object.values(store.levelProgress).filter(
+      (p) => p.secondsLeft > 0 && p.levelNumber <= store.highestUnlockedLevel
+    );
+    if (entries.length === 0) return null;
+    entries.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+    return entries[0];
+  }, [store.levelProgress, store.highestUnlockedLevel]);
+
+  const nextLevelNum = activeSavedProgress?.levelNumber ?? store.highestUnlockedLevel;
   const currentLevel = useMemo(() => getLevelDefinition(nextLevelNum), [nextLevelNum]);
+  const currentSavedProgress = store.levelProgress[currentLevel.levelNumber];
+  const savedPlacedTargets = useMemo(() => {
+    if (!currentSavedProgress) return [];
+    const setIds = new Set(currentSavedProgress.placedIds);
+    return currentLevel.targets
+      .filter((t) => setIds.has(t.targetId))
+      .sort((a, b) => a.zIndex - b.zIndex);
+  }, [currentLevel.targets, currentSavedProgress]);
   const diffBadge = getDifficultyBadge(currentLevel.difficulty);
   const worldBadge = getWorldCategoryBadge(currentLevel.worldCategory);
   const avatarSticker = store.getStickerById(store.profile.avatarStickerId);
@@ -132,9 +150,29 @@ export const HomeDashboardScreen: React.FC = () => {
               {currentLevel.title}
             </h1>
             <p className="text-sm font-bold text-[#7C5B82] sm:text-base">
-              Predict where each of the <strong>{currentLevel.targets.length} decorations</strong>{' '}
-              belongs to complete this {worldBadge.label.toLowerCase()} and unlock a brand-new world
-              in Level {currentLevel.levelNumber + 1}!
+              {currentSavedProgress ? (
+                <>
+                  Progress saved! You have{' '}
+                  <strong>
+                    {savedPlacedTargets.length} / {currentLevel.targets.length} stickers
+                  </strong>{' '}
+                  placed with{' '}
+                  <strong>
+                    {Math.floor(currentSavedProgress.secondsLeft / 60)}:
+                    {(currentSavedProgress.secondsLeft % 60).toString().padStart(2, '0')}
+                  </strong>{' '}
+                  left on the paused timer.
+                </>
+              ) : (
+                <>
+                  Place all <strong>{currentLevel.targets.length} stickers</strong> before the{' '}
+                  <strong>
+                    {Math.floor(currentLevel.timeLimitSeconds / 60)}:
+                    {(currentLevel.timeLimitSeconds % 60).toString().padStart(2, '0')}
+                  </strong>{' '}
+                  timer runs out to unlock Level {currentLevel.levelNumber + 1}!
+                </>
+              )}
             </p>
 
             {/* Focused Pure Leveling Game Actions */}
@@ -145,9 +183,11 @@ export const HomeDashboardScreen: React.FC = () => {
                 className="kawaii-btn flex items-center gap-2.5 bg-gradient-to-r from-[#FDBA74] via-[#F9A8D4] to-[#FDE047] px-7 py-3.5 font-display text-xl font-bold text-[#3B2354]"
               >
                 <Play className="h-6 w-6 fill-[#3B2354]" />
-                {completedLevelsCount > 0
-                  ? `Continue Level ${currentLevel.levelNumber}`
-                  : `Play Level ${currentLevel.levelNumber}`}
+                {currentSavedProgress
+                  ? `Resume Level ${currentLevel.levelNumber}`
+                  : completedLevelsCount > 0
+                    ? `Continue Level ${currentLevel.levelNumber}`
+                    : `Play Level ${currentLevel.levelNumber}`}
               </button>
 
               <button
@@ -179,9 +219,39 @@ export const HomeDashboardScreen: React.FC = () => {
                 customization={currentLevel.customization}
                 transparentBackdrop={true}
               />
+              {savedPlacedTargets.map((item) => {
+                const def = store.getStickerById(item.stickerId);
+                if (!def) return null;
+                const isWall = item.zone === 'left-wall' || item.zone === 'right-wall';
+                const frame = stickerFrameStyle({
+                  x: item.x,
+                  y: item.y,
+                  width: item.width,
+                  height: item.height,
+                  rotation: item.rotation,
+                  zone: item.zone,
+                });
+                return (
+                  <div
+                    key={item.targetId}
+                    style={{ ...frame, zIndex: item.zIndex + 10 }}
+                    className="pointer-events-none absolute"
+                  >
+                    <div className="h-full w-full" style={{ transform: `scaleX(${item.scaleX})` }}>
+                      <StickerRenderer
+                        sticker={def}
+                        animation="none"
+                        livingEnabled={false}
+                        dieCut={true}
+                        flatOnWall={isWall}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </RoomViewport>
             <div className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full border-2 border-[#533C56] bg-[#FEF08A] px-3.5 py-1 text-xs font-extrabold text-[#3B2354] shadow-sm">
-              Tap to Decorate →
+              {currentSavedProgress ? 'Tap to Resume →' : 'Tap to Decorate →'}
             </div>
           </div>
         </section>
@@ -251,30 +321,46 @@ export const HomeDashboardScreen: React.FC = () => {
                         transparentBackdrop={true}
                       />
                       {rec &&
-                        lvl.targets.map((target) => {
-                          const def = store.getStickerById(target.stickerId);
+                        (rec.placedDecorations ?? lvl.targets.map((t) => ({
+                          targetId: t.targetId,
+                          stickerId: t.stickerId,
+                          x: t.x,
+                          y: t.y,
+                          width: t.width,
+                          height: t.height,
+                          rotation: t.rotation,
+                          scaleX: t.scaleX,
+                          surface:
+                            t.zone === 'left-wall' || t.zone === 'right-wall'
+                              ? t.zone
+                              : ('floor' as const),
+                          zIndex: t.zIndex,
+                        }))).map((item) => {
+                          const def = store.getStickerById(item.stickerId);
                           if (!def) return null;
-                          const isWall = target.zone === 'left-wall' || target.zone === 'right-wall';
+                          const isWall =
+                            item.surface === 'left-wall' || item.surface === 'right-wall';
                           const frame = stickerFrameStyle({
-                            x: target.x,
-                            y: target.y,
-                            width: target.width,
-                            height: target.height,
-                            rotation: target.rotation,
-                            zone: target.zone,
+                            x: item.x,
+                            y: item.y,
+                            width: item.width,
+                            height: item.height,
+                            rotation: item.rotation,
+                            surface: item.surface,
                           });
                           return (
                             <div
-                              key={target.targetId}
-                              style={{ ...frame, zIndex: target.zIndex + 10 }}
+                              key={item.targetId}
+                              style={{ ...frame, zIndex: item.zIndex + 10 }}
                               className="pointer-events-none absolute"
                             >
                               <div
                                 className="h-full w-full"
-                                style={{ transform: `scaleX(${target.scaleX})` }}
+                                style={{ transform: `scaleX(${item.scaleX})` }}
                               >
                                 <StickerRenderer
                                   sticker={def}
+                                  animation="none"
                                   livingEnabled={false}
                                   dieCut={true}
                                   flatOnWall={isWall}

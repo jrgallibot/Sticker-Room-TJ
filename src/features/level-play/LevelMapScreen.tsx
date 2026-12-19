@@ -100,6 +100,8 @@ export const LevelMapScreen: React.FC = () => {
             const unlocked = lvl.levelNumber <= store.highestUnlockedLevel;
             const isCurrent = lvl.levelNumber === store.highestUnlockedLevel;
             const rec = store.levelCompletions[lvl.levelNumber];
+            const inProg = store.levelProgress[lvl.levelNumber];
+            const inProgSet = inProg ? new Set(inProg.placedIds) : null;
             const wBadge = getWorldCategoryBadge(lvl.worldCategory);
             const badge = getDifficultyBadge(lvl.difficulty);
 
@@ -141,31 +143,67 @@ export const LevelMapScreen: React.FC = () => {
                       customization={lvl.customization}
                       transparentBackdrop={true}
                     />
-                    {rec &&
-                      lvl.targets.map((target) => {
-                        const def = store.getStickerById(target.stickerId);
+                    {(inProgSet
+                      ? lvl.targets
+                          .filter((t) => inProgSet.has(t.targetId))
+                          .map((t) => ({
+                            targetId: t.targetId,
+                            stickerId: t.stickerId,
+                            x: t.x,
+                            y: t.y,
+                            width: t.width,
+                            height: t.height,
+                            rotation: t.rotation,
+                            scaleX: t.scaleX,
+                            surface:
+                              t.zone === 'left-wall' || t.zone === 'right-wall'
+                                ? t.zone
+                                : ('floor' as const),
+                            zIndex: t.zIndex,
+                          }))
+                      : rec
+                        ? (rec.placedDecorations ?? lvl.targets.map((t) => ({
+                            targetId: t.targetId,
+                            stickerId: t.stickerId,
+                            x: t.x,
+                            y: t.y,
+                            width: t.width,
+                            height: t.height,
+                            rotation: t.rotation,
+                            scaleX: t.scaleX,
+                            surface:
+                              t.zone === 'left-wall' || t.zone === 'right-wall'
+                                ? t.zone
+                                : ('floor' as const),
+                            zIndex: t.zIndex,
+                          })))
+                        : []
+                    ).map((item) => {
+                        const def = store.getStickerById(item.stickerId);
                         if (!def) return null;
-                        const isWall = target.zone === 'left-wall' || target.zone === 'right-wall';
+                        const isWall =
+                          item.surface === 'left-wall' || item.surface === 'right-wall';
                         const frame = stickerFrameStyle({
-                          x: target.x,
-                          y: target.y,
-                          width: target.width,
-                          height: target.height,
-                          rotation: target.rotation,
-                          zone: target.zone,
+                          x: item.x,
+                          y: item.y,
+                          width: item.width,
+                          height: item.height,
+                          rotation: item.rotation,
+                          surface: item.surface,
                         });
                         return (
                           <div
-                            key={target.targetId}
-                            style={{ ...frame, zIndex: target.zIndex + 10 }}
+                            key={item.targetId}
+                            style={{ ...frame, zIndex: item.zIndex + 10 }}
                             className="pointer-events-none absolute"
                           >
                             <div
                               className="h-full w-full"
-                              style={{ transform: `scaleX(${target.scaleX})` }}
+                              style={{ transform: `scaleX(${item.scaleX})` }}
                             >
                               <StickerRenderer
                                 sticker={def}
+                                animation="none"
                                 livingEnabled={false}
                                 dieCut={true}
                                 flatOnWall={isWall}
@@ -175,6 +213,14 @@ export const LevelMapScreen: React.FC = () => {
                         );
                       })}
                   </RoomViewport>
+
+                  {inProg && unlocked && (
+                    <div className="pointer-events-none absolute right-2 top-2 rounded-full border-2 border-[#533C56] bg-[#FEF08A] px-2.5 py-0.5 text-[10px] font-extrabold text-[#3B2354] shadow-sm">
+                      ⏸️ {inProg.placedIds.length}/{lvl.targets.length} •{' '}
+                      {Math.floor(inProg.secondsLeft / 60)}:
+                      {(inProg.secondsLeft % 60).toString().padStart(2, '0')}
+                    </div>
+                  )}
 
                   {!unlocked && (
                     <div className="absolute inset-0 flex items-center justify-center bg-[#3B2354]/15">
@@ -188,7 +234,8 @@ export const LevelMapScreen: React.FC = () => {
                 <div className="mt-auto flex w-full items-center justify-between pt-0.5">
                   <div className="flex flex-col">
                     <span className="text-[11px] font-bold text-[#7C5B82]">
-                      {lvl.targets.length} stickers • +{lvl.rewardStars} ⭐
+                      {lvl.targets.length} stickers • ⏱️ {Math.floor(lvl.timeLimitSeconds / 60)}:
+                      {(lvl.timeLimitSeconds % 60).toString().padStart(2, '0')} • +{lvl.rewardStars} ⭐
                     </span>
                     {unlocked && (
                       <div className="mt-0.5 flex items-center gap-0.5">
