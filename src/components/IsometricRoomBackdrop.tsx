@@ -699,6 +699,255 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
         );
       }
 
+      case 'sunny-playground': {
+        // White picket fence + fluffy green park bushes along right park border
+        const pickets: React.ReactNode[] = [];
+        for (let i = 0; i < 8; i++) {
+          const u0 = 0.04 + i * 0.12;
+          pickets.push(
+            <polygon
+              key={i}
+              points={rightRect(u0, 0.56, u0 + 0.08, 0.96)}
+              fill="#FFFDF9"
+              stroke={strokeColor}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          );
+        }
+        return (
+          <g>
+            {/* Soft clouds in park sky */}
+            <circle cx={rightPoint(0.64, 0.24).x} cy={rightPoint(0.64, 0.24).y} r="18" fill="#FFFFFF" fillOpacity="0.88" />
+            <circle cx={rightPoint(0.74, 0.28).x} cy={rightPoint(0.74, 0.28).y} r="14" fill="#FFFFFF" fillOpacity="0.88" />
+            {/* Lush park hedges peeking behind fence */}
+            {[0.14, 0.34, 0.54, 0.74, 0.9].map((u, idx) => {
+              const p = rightPoint(u, 0.58);
+              return (
+                <circle
+                  key={idx}
+                  cx={p.x}
+                  cy={p.y}
+                  r={idx % 2 === 0 ? 24 : 20}
+                  fill={idx % 2 === 0 ? '#4ADE80' : '#86EFAC'}
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                />
+              );
+            })}
+            {/* Horizontal fence rails */}
+            <polygon points={rightRect(0, 0.68, 1, 0.74)} fill="#FFFDF9" stroke={strokeColor} strokeWidth="2" />
+            <polygon points={rightRect(0, 0.86, 1, 0.92)} fill="#FFFDF9" stroke={strokeColor} strokeWidth="2" />
+            {pickets}
+          </g>
+        );
+      }
+
+      case 'mini-city': {
+        // Pastel city storefront facade on right wall with upper apartment windows & striped shop awning
+        return (
+          <g>
+            {/* Upper apartment windows */}
+            {[0.5, 0.72].map((u0, idx) => (
+              <g key={idx}>
+                <polygon
+                  points={rightRect(u0, 0.14, u0 + 0.16, 0.38)}
+                  fill="#E0F2FE"
+                  stroke="#FFFFFF"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
+                <polygon
+                  points={rightRect(u0, 0.14, u0 + 0.16, 0.38)}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                />
+              </g>
+            ))}
+            {/* Street-level boutique shop window */}
+            <polygon
+              points={rightRect(0.48, 0.54, 0.88, 0.92)}
+              fill="#FEF9C3"
+              stroke={strokeColor}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <polygon points={rightRect(0.51, 0.58, 0.85, 0.88)} fill="#BAE6FD" stroke={strokeColor} strokeWidth="1.8" />
+            {/* Striped city storefront awning */}
+            {[0, 1, 2, 3, 4].map((i) => {
+              const u0 = 0.46 + i * 0.088;
+              return (
+                <polygon
+                  key={i}
+                  points={rightRect(u0, 0.46, u0 + 0.088, 0.6)}
+                  fill={i % 2 === 0 ? '#FB7185' : '#FFFDF9'}
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+              );
+            })}
+          </g>
+        );
+      }
+
+      case 'cozy-kitchen': {
+        // Pastel upper kitchen cabinet & range hood + sunlit kitchen window on right wall
+        return (
+          <g>
+            {/* Upper pastel wall cabinet */}
+            <polygon
+              points={rightRect(0.47, 0.14, 0.7, 0.44)}
+              fill="#CCFBF1"
+              stroke={strokeColor}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <line
+              x1={rightPoint(0.585, 0.14).x}
+              y1={rightPoint(0.585, 0.14).y}
+              x2={rightPoint(0.585, 0.44).x}
+              y2={rightPoint(0.585, 0.44).y}
+              stroke={strokeColor}
+              strokeWidth="2.2"
+            />
+            {/* Range hood */}
+            <polygon
+              points={rightRect(0.73, 0.08, 0.87, 0.36)}
+              fill="#E2E8F0"
+              stroke={strokeColor}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points={rightRect(0.71, 0.34, 0.89, 0.44)}
+              fill="#CBD5E1"
+              stroke={strokeColor}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            {/* Warm wood kitchen counter rail */}
+            <polygon
+              points={rightRect(0.46, 0.56, 0.89, 0.62)}
+              fill="#FDBA74"
+              stroke={strokeColor}
+              strokeWidth="2.2"
+            />
+          </g>
+        );
+      }
+
+      case 'flower-shop': {
+        // Conservatory glass panes + wooden flower-box awning on right wall
+        return (
+          <g>
+            <polygon
+              points={rightRect(0.48, 0.14, 0.88, 0.64)}
+              fill="#DCFCE7"
+              stroke="#4D7C5D"
+              strokeWidth="5"
+              strokeLinejoin="round"
+            />
+            {[0.61, 0.75].map((u, idx) => (
+              <line
+                key={idx}
+                x1={rightPoint(u, 0.14).x}
+                y1={rightPoint(u, 0.14).y}
+                x2={rightPoint(u, 0.64).x}
+                y2={rightPoint(u, 0.64).y}
+                stroke="#FFFFFF"
+                strokeWidth="3.5"
+              />
+            ))}
+            <line
+              x1={rightPoint(0.48, 0.38).x}
+              y1={rightPoint(0.48, 0.38).y}
+              x2={rightPoint(0.88, 0.38).x}
+              y2={rightPoint(0.88, 0.38).y}
+              stroke="#FFFFFF"
+              strokeWidth="3.5"
+            />
+            {/* Blooming window flower box */}
+            <polygon
+              points={rightRect(0.47, 0.59, 0.89, 0.69)}
+              fill="#D97706"
+              stroke={strokeColor}
+              strokeWidth="2.4"
+            />
+            {[0.54, 0.64, 0.74, 0.83].map((u, idx) => {
+              const p = rightPoint(u, 0.57);
+              return (
+                <circle
+                  key={idx}
+                  cx={p.x}
+                  cy={p.y}
+                  r="7"
+                  fill={idx % 2 === 0 ? '#F472B6' : '#FDE047'}
+                  stroke={strokeColor}
+                  strokeWidth="1.6"
+                />
+              );
+            })}
+          </g>
+        );
+      }
+
+      case 'music-studio': {
+        // Soundproof studio control booth window + acoustic foam blocks on right wall
+        return (
+          <g>
+            <polygon
+              points={rightRect(0.48, 0.18, 0.88, 0.56)}
+              fill="#1E1B4B"
+              stroke="#F59E0B"
+              strokeWidth="5.5"
+              strokeLinejoin="round"
+            />
+            <polygon points={rightRect(0.51, 0.22, 0.85, 0.52)} fill="#312E81" />
+            {/* Sound wave bars */}
+            {[0.56, 0.62, 0.68, 0.74, 0.8].map((u, idx) => {
+              const h = [0.1, 0.22, 0.14, 0.24, 0.12][idx];
+              return (
+                <polygon
+                  key={idx}
+                  points={rightRect(u, 0.46 - h, u + 0.032, 0.46)}
+                  fill={idx % 2 === 0 ? '#F472B6' : '#38BDF8'}
+                />
+              );
+            })}
+          </g>
+        );
+      }
+
+      case 'toy-arcade-shop': {
+        // Bright toy shopfront display window + festive marquee trim
+        return (
+          <g>
+            <polygon
+              points={rightRect(0.48, 0.2, 0.88, 0.62)}
+              fill="#E0F2FE"
+              stroke="#F472B6"
+              strokeWidth="5.5"
+              strokeLinejoin="round"
+            />
+            <polygon points={rightRect(0.48, 0.2, 0.88, 0.62)} fill="none" stroke={strokeColor} strokeWidth="2.2" />
+            {[0, 1, 2, 3, 4].map((i) => {
+              const u0 = 0.47 + i * 0.084;
+              return (
+                <polygon
+                  key={i}
+                  points={rightRect(u0, 0.12, u0 + 0.084, 0.24)}
+                  fill={['#FDE047', '#F472B6', '#38BDF8', '#6EE7B7', '#C4B5FD'][i]}
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                />
+              );
+            })}
+          </g>
+        );
+      }
+
       case 'playroom-loft':
       default: {
         // Cheerful wide sunlit playroom loft window
@@ -736,8 +985,56 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
     }
   };
 
-  /** Subtle upper crown trim on left wall (kept cleanly at v < 0.16 so wall stickers never collide!) */
+  /** Left wall architectural details (picket fence for playground, city facade for mini-city, crown trim for interiors) */
   const renderLeftWallCrownAccent = () => {
+    if (arch === 'sunny-playground') {
+      const pickets: React.ReactNode[] = [];
+      for (let i = 0; i < 8; i++) {
+        const u0 = 0.04 + i * 0.12;
+        pickets.push(
+          <polygon
+            key={i}
+            points={leftRect(u0, 0.56, u0 + 0.08, 0.96)}
+            fill="#FFFDF9"
+            stroke={strokeColor}
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        );
+      }
+      return (
+        <g>
+          {[0.12, 0.32, 0.54, 0.74, 0.9].map((u, idx) => {
+            const p = leftPoint(u, 0.58);
+            return (
+              <circle
+                key={idx}
+                cx={p.x}
+                cy={p.y}
+                r={idx % 2 === 0 ? 24 : 20}
+                fill={idx % 2 === 0 ? '#4ADE80' : '#86EFAC'}
+                stroke={strokeColor}
+                strokeWidth="2"
+              />
+            );
+          })}
+          <polygon points={leftRect(0, 0.68, 1, 0.74)} fill="#FFFDF9" stroke={strokeColor} strokeWidth="2" />
+          <polygon points={leftRect(0, 0.86, 1, 0.92)} fill="#FFFDF9" stroke={strokeColor} strokeWidth="2" />
+          {pickets}
+        </g>
+      );
+    }
+
+    if (arch === 'mini-city') {
+      // Pastel city building roof ledge + upper cornice + cute brick cornice strip
+      return (
+        <g>
+          <polygon points={leftRect(0, 0, 1, 0.08)} fill="#FFFDF9" stroke={strokeColor} strokeWidth="2" />
+          <polygon points={leftRect(0, 0.5, 1, 0.55)} fill="#FFFFFF" fillOpacity="0.65" stroke={strokeColor} strokeWidth="1.6" />
+        </g>
+      );
+    }
+
     if (arch === 'space-deck' || arch === 'cyber-lab') {
       const a = leftPoint(0.06, 0.1);
       const b = leftPoint(0.94, 0.1);
@@ -781,8 +1078,119 @@ export const IsometricRoomBackdrop: React.FC<Props> = ({
     );
   };
 
-  /** True isometric floor geometry patterns (aligned to s, t floor axes!) */
+  /** True isometric floor geometry patterns (including City Crosswalk Road & Playground Grass/Sand!) */
   const renderIsometricFloorLines = () => {
+    if (arch === 'mini-city') {
+      // Isometric city block: warm tiled sidewalk along both walls + charcoal asphalt street + white crosswalk!
+      return (
+        <g>
+          {/* Asphalt street area in front-center */}
+          <polygon
+            points={floorRect(0.32, 0.32, 1, 1)}
+            fill="#64748B"
+            stroke={strokeColor}
+            strokeWidth="2.4"
+          />
+          {/* Raised sidewalk curb highlight */}
+          <polyline
+            points={pts([floorPoint(0.32, 1), floorPoint(0.32, 0.32), floorPoint(1, 0.32)])}
+            fill="none"
+            stroke="#FFFDF9"
+            strokeWidth="6"
+            strokeLinejoin="round"
+          />
+          {/* Crisp white pedestrian crosswalk stripes */}
+          {[0.44, 0.56, 0.68, 0.8].map((s, idx) => (
+            <polygon
+              key={idx}
+              points={floorRect(s, 0.42, s + 0.06, 0.62)}
+              fill="#FFFFFF"
+              fillOpacity="0.92"
+            />
+          ))}
+          {/* Dashed yellow road divider */}
+          {[0.4, 0.62, 0.84].map((t, idx) => (
+            <polygon
+              key={`y-${idx}`}
+              points={floorRect(0.64, t, 0.68, t + 0.1)}
+              fill="#FDE047"
+              fillOpacity="0.88"
+            />
+          ))}
+          {/* Sidewalk tile grid along buildings */}
+          {[0.16, 0.32, 0.48, 0.64, 0.8].map((k, idx) => (
+            <React.Fragment key={`sw-${idx}`}>
+              <line
+                x1={floorPoint(0, k).x}
+                y1={floorPoint(0, k).y}
+                x2={floorPoint(0.32, k).x}
+                y2={floorPoint(0.32, k).y}
+                stroke={strokeColor}
+                strokeOpacity="0.2"
+                strokeWidth="1.5"
+              />
+              <line
+                x1={floorPoint(k, 0).x}
+                y1={floorPoint(k, 0).y}
+                x2={floorPoint(k, 0.32).x}
+                y2={floorPoint(k, 0.32).y}
+                stroke={strokeColor}
+                strokeOpacity="0.2"
+                strokeWidth="1.5"
+              />
+            </React.Fragment>
+          ))}
+        </g>
+      );
+    }
+
+    if (arch === 'sunny-playground') {
+      // Lush park lawn + sunny golden sand play zone + stepping stone footpath!
+      return (
+        <g>
+          {/* Soft alternating mowed grass stripes */}
+          {[0, 0.25, 0.5, 0.75].map((s, idx) => (
+            <polygon
+              key={idx}
+              points={floorRect(s, 0, s + 0.125, 1)}
+              fill="#FFFFFF"
+              fillOpacity="0.16"
+            />
+          ))}
+          {/* Warm sandy play zone in front-left corner */}
+          <polygon
+            points={floorRect(0.1, 0.54, 0.56, 0.94)}
+            fill="#FEF08A"
+            stroke="#D97706"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {/* Stepping stone walkway */}
+          {[
+            [0.64, 0.24],
+            [0.66, 0.42],
+            [0.7, 0.6],
+            [0.74, 0.78],
+          ].map(([s, t], idx) => {
+            const p = floorPoint(s, t);
+            return (
+              <ellipse
+                key={idx}
+                cx={p.x}
+                cy={p.y}
+                rx="22"
+                ry="11"
+                fill="#FFFBEB"
+                stroke={strokeColor}
+                strokeOpacity="0.35"
+                strokeWidth="2"
+              />
+            );
+          })}
+        </g>
+      );
+    }
+
     if (floorPattern === 'solid') return null;
 
     if (floorPattern === 'checkered') {

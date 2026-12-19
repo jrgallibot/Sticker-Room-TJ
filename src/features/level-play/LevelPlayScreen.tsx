@@ -10,13 +10,16 @@ import {
   RotateCcw,
   Search,
   Settings,
-  Sparkles,
   Star,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { useGameStore } from '@/stores/useGameStore';
-import { getDifficultyBadge, getLevelDefinition } from '@/engine/levels/levelEngine';
+import {
+  getDifficultyBadge,
+  getLevelDefinition,
+  getWorldCategoryBadge,
+} from '@/engine/levels/levelEngine';
 import { IsometricRoomBackdrop } from '@/components/IsometricRoomBackdrop';
 import { StickerRenderer } from '@/components/StickerRenderer';
 import { StickerSilhouette } from '@/components/StickerSilhouette';
@@ -81,6 +84,7 @@ export const LevelPlayScreen: React.FC = () => {
     [store.activeLevelNumber]
   );
   const diffBadge = getDifficultyBadge(level.difficulty);
+  const worldBadge = getWorldCategoryBadge(level.worldCategory);
 
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -113,7 +117,7 @@ export const LevelPlayScreen: React.FC = () => {
 
     const updateSize = () => {
       const rect = container.getBoundingClientRect();
-      setStageSize(fitRoomStage(rect.width - 6, rect.height - 6));
+      setStageSize(fitRoomStage(rect.width - 2, rect.height - 2));
     };
 
     updateSize();
@@ -433,7 +437,6 @@ export const LevelPlayScreen: React.FC = () => {
 
   const progressPct = Math.round((placedIds.length / Math.max(1, level.targets.length)) * 100);
   const draggingStickerDef = dragging ? store.getStickerById(dragging.target.stickerId) : null;
-  const activeTargetId = dragging?.target.targetId ?? selectedTrayTargetId;
 
   const stagePixels = roomStagePixels(stageSize.width);
   const draggedPixelW = dragging ? (dragging.target.width / 1000) * stagePixels.fullWidth : 0;
@@ -466,25 +469,20 @@ export const LevelPlayScreen: React.FC = () => {
   const placedPartition = useMemo(() => partitionTargets(placedTargets), [placedTargets]);
   const unplacedPartition = useMemo(() => partitionTargets(unplacedTargets), [unplacedTargets]);
 
+  /**
+   * Prediction-first decoration: the room starts 100% clean with NO spoiling gray silhouettes!
+   * A target spot ONLY reveals itself when:
+   *  1) The player accurately predicts & drags the sticker into the sweet spot (isNear), OR
+   *  2) The player explicitly taps the Hint Loupe (or gets auto-helped after 3 misses).
+   */
   const renderSilhouetteItem = (target: LevelStickerTarget) => {
-    const def = store.getStickerById(target.stickerId);
-    if (!def) return null;
-
     const isHinted = hintTargetId === target.targetId;
-    const isActive = activeTargetId === target.targetId;
     const isNear = dragging?.target.targetId === target.targetId && dragging.nearMatch;
 
-    // Determine silhouette visibility based on level mode (ghost / outline / sparkle) + active drag / hint
-    const showShapeSilhouette =
-      isHinted ||
-      isNear ||
-      (isActive && level.silhouetteMode !== 'sparkle') ||
-      level.silhouetteMode === 'ghost' ||
-      level.silhouetteMode === 'outline';
+    if (!isHinted && !isNear) return null;
 
-    const showSparkleDot = !showShapeSilhouette && level.silhouetteMode === 'sparkle';
-
-    if (!showShapeSilhouette && !showSparkleDot) return null;
+    const def = store.getStickerById(target.stickerId);
+    if (!def) return null;
 
     const frame = stickerFrameStyle({
       x: target.x,
@@ -495,49 +493,20 @@ export const LevelPlayScreen: React.FC = () => {
       zone: target.zone,
     });
 
-    if (showSparkleDot) {
-      return (
-        <div
-          key={`sil-${target.targetId}`}
-          style={{
-            left: `${(target.x / 1000) * 100}%`,
-            top: `${(target.y / 700) * 100}%`,
-            transform: 'translate(-50%, -50%)',
-            zIndex: target.zIndex + 4,
-          }}
-          className="pointer-events-none absolute"
-        >
-          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FEF08A]/55 text-xs shadow-[0_0_10px_rgba(253,224,71,0.8)] animate-pulse">
-            ✦
-          </div>
-        </div>
-      );
-    }
-
-    const variant = isHinted
-      ? 'room-hint'
-      : isNear || isActive
-        ? 'room-active'
-        : level.silhouetteMode === 'outline'
-          ? 'room-outline'
-          : 'room-ghost';
-
     return (
       <div
         key={`sil-${target.targetId}`}
         style={{
           ...frame,
-          zIndex: isHinted || isActive ? target.zIndex + 12 : target.zIndex + 3,
+          zIndex: target.zIndex + 12,
         }}
-        className={`pointer-events-none absolute transition-opacity duration-200 ${
+        className={`pointer-events-none absolute transition-opacity duration-150 ${
           isHinted ? 'animate-pulse' : ''
         }`}
       >
         <div className="relative h-full w-full" style={{ transform: `scaleX(${target.scaleX})` }}>
-          <StickerSilhouette sticker={def} variant={variant} />
-          {(isNear || isHinted) && (
-            <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#FDE047]/80 shadow-[0_0_18px_rgba(253,224,71,0.65)]" />
-          )}
+          <StickerSilhouette sticker={def} variant={isHinted ? 'room-hint' : 'room-active'} />
+          <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#FDE047]/85 shadow-[0_0_20px_rgba(253,224,71,0.75)]" />
         </div>
       </div>
     );
@@ -598,45 +567,51 @@ export const LevelPlayScreen: React.FC = () => {
 
   return (
     <div className="room-studio flex h-[100dvh] w-full flex-col overflow-hidden select-none">
-      {/* CLEAN COZY "MY STICKER ROOM" TOP HUD */}
-      <header className="z-20 flex items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
-        <div className="flex items-center gap-2">
+      {/* ULTRA-CLEAN COMPACT TOP HUD — maximizes isometric stage size */}
+      <header className="z-20 flex items-center justify-between gap-2 px-3 py-1.5 sm:px-5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => store.setScreen('home')}
-            className="kawaii-btn flex h-11 w-11 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
+            className="kawaii-btn flex h-10 w-10 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
             aria-label="Home"
             title="Home"
           >
-            <Home className="h-5 w-5" />
+            <Home className="h-4.5 w-4.5" />
           </button>
           <button
             type="button"
             onClick={() => store.setScreen('level-map')}
-            className="kawaii-btn flex h-11 items-center gap-1.5 bg-[#FFFDF7] px-3 text-xs font-extrabold text-[#533C56]"
-            title="All Rooms & Levels"
+            className="kawaii-btn flex h-10 items-center gap-1.5 bg-[#FFFDF7] px-2.5 text-xs font-extrabold text-[#533C56]"
+            title="All Worlds & Levels"
           >
             <Map className="h-4 w-4" />
-            <span className="hidden sm:inline">Rooms</span>
+            <span className="hidden sm:inline">Worlds</span>
           </button>
         </div>
 
-        {/* Center Level Pill with Warm Progress Bar (inspired by My Sticker Room) */}
+        {/* Center Level & World Pill with Warm Progress Bar */}
         <div className="flex flex-col items-center">
-          <div className="flex flex-col items-center rounded-2xl border-[2.5px] border-[#533C56] bg-[#FFFDF7] px-4 py-1 shadow-[0_3px_0_rgba(83,60,86,0.18)] sm:px-6">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col items-center rounded-2xl border-[2.5px] border-[#533C56] bg-[#FFFDF7] px-3.5 py-1 shadow-[0_3px_0_rgba(83,60,86,0.18)] sm:px-5">
+            <div className="flex items-center gap-1.5">
               <span className="font-display text-sm font-bold tracking-wide text-[#533C56] sm:text-base">
                 LVL {level.levelNumber}
               </span>
               <span
-                style={{ backgroundColor: diffBadge.bg }}
+                style={{ backgroundColor: worldBadge.bg }}
                 className="rounded-full border border-[#533C56] px-2 py-0.2 text-[10px] font-extrabold text-[#3B2354]"
               >
-                {diffBadge.emoji} {level.isProcedural ? '∞ Endless' : diffBadge.label}
+                {worldBadge.emoji} {worldBadge.label}
+              </span>
+              <span
+                style={{ backgroundColor: diffBadge.bg }}
+                className="hidden rounded-full border border-[#533C56] px-2 py-0.2 text-[10px] font-extrabold text-[#3B2354] sm:inline"
+              >
+                {level.isProcedural ? '∞ Endless' : diffBadge.label}
               </span>
             </div>
-            <div className="mt-1 flex items-center gap-2">
-              <div className="h-2.5 w-28 overflow-hidden rounded-full border-2 border-[#533C56] bg-[#FEF3C7] sm:w-40">
+            <div className="mt-0.5 flex items-center gap-2">
+              <div className="h-2 w-28 overflow-hidden rounded-full border-2 border-[#533C56] bg-[#FEF3C7] sm:w-44">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[#FB923C] via-[#FBBF24] to-[#FDE047] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
@@ -648,7 +623,7 @@ export const LevelPlayScreen: React.FC = () => {
         </div>
 
         {/* Right Music, Sound & Settings Buttons */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -656,44 +631,44 @@ export const LevelPlayScreen: React.FC = () => {
               store.updateSettings({ musicEnabled: next });
               if (next) soundService.unlockAndStartMusic();
             }}
-            className={`kawaii-btn flex h-11 w-11 items-center justify-center ${
+            className={`kawaii-btn flex h-10 w-10 items-center justify-center ${
               store.settings.musicEnabled ? 'bg-[#FBCFE8] text-[#533C56]' : 'bg-[#FFFDF7] text-gray-400'
             }`}
             title={store.settings.musicEnabled ? 'Mute Music' : 'Play Cozy Music'}
             aria-label="Toggle Background Music"
           >
-            <Music className="h-5 w-5" />
+            <Music className="h-4.5 w-4.5" />
           </button>
           <button
             type="button"
             onClick={() => store.updateSettings({ soundEnabled: !store.settings.soundEnabled })}
-            className="kawaii-btn hidden h-11 w-11 items-center justify-center bg-[#FFFDF7] text-[#533C56] sm:flex"
+            className="kawaii-btn hidden h-10 w-10 items-center justify-center bg-[#FFFDF7] text-[#533C56] sm:flex"
             title={store.settings.soundEnabled ? 'Mute Sound Effects' : 'Enable Sound Effects'}
             aria-label="Toggle Sound Effects"
           >
             {store.settings.soundEnabled ? (
-              <Volume2 className="h-5 w-5" />
+              <Volume2 className="h-4.5 w-4.5" />
             ) : (
-              <VolumeX className="h-5 w-5 text-gray-400" />
+              <VolumeX className="h-4.5 w-4.5 text-gray-400" />
             )}
           </button>
           <button
             type="button"
             onClick={() => store.setScreen('settings')}
-            className="kawaii-btn flex h-11 w-11 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
+            className="kawaii-btn flex h-10 w-10 items-center justify-center bg-[#FFFDF7] text-[#533C56]"
             aria-label="Settings"
           >
-            <Settings className="h-5 w-5" />
+            <Settings className="h-4.5 w-4.5" />
           </button>
         </div>
       </header>
 
-      {/* LARGE FLOATING ISOMETRIC ROOM STAGE */}
-      <main className="relative flex min-h-0 flex-1 flex-col items-center px-1 py-0.5">
-        {/* Room Name & Live Surface Clue Banner */}
+      {/* EXTRA-LARGE FLOATING ISOMETRIC DIORAMA STAGE */}
+      <main className="relative flex min-h-0 flex-1 flex-col items-center px-0.5 py-0">
+        {/* Compact Room Name / Clue Chip */}
         <div className="mb-0.5 flex shrink-0 items-center justify-center gap-2">
           <span
-            className={`rounded-full border-2 px-3.5 py-0.5 text-xs font-extrabold shadow-sm transition ${
+            className={`rounded-full border-2 px-3 py-0.5 text-[11px] font-extrabold shadow-sm transition sm:text-xs ${
               clueMessage
                 ? 'border-[#F59E0B] bg-[#FEF9C3] text-[#3B2354]'
                 : dragging?.hoverSurface
@@ -704,8 +679,8 @@ export const LevelPlayScreen: React.FC = () => {
             {clueMessage
               ? clueMessage
               : dragging?.hoverSurface
-                ? `${dragging.nearMatch ? '✨ Perfect Spot!' : `Aiming at ${surfaceLabel(dragging.hoverSurface)}`}`
-                : `🏠 Room ${level.levelNumber}: ${level.title}`}
+                ? `${dragging.nearMatch ? '✨ Perfect Match — Release to Stick!' : `Predict on ${surfaceLabel(dragging.hoverSurface)}`}`
+                : `${worldBadge.emoji} ${level.title} — Predict & place all ${level.targets.length} decorations!`}
           </span>
         </div>
 
@@ -1003,10 +978,10 @@ export const LevelPlayScreen: React.FC = () => {
               <div className="mt-3 flex w-full gap-2">
                 <button
                   type="button"
-                  onClick={() => store.saveCompletedLevelAsFreeRoom(level)}
+                  onClick={() => store.setScreen('level-map')}
                   className="kawaii-btn flex flex-1 items-center justify-center gap-1.5 bg-[#E0F2FE] py-2.5 text-xs font-extrabold text-[#3B2354]"
                 >
-                  <Sparkles className="h-4 w-4" /> Free Decorate
+                  <Map className="h-4 w-4" /> World Map
                 </button>
                 <button
                   type="button"

@@ -19,8 +19,8 @@ export interface RoomPoint {
   y: number;
 }
 
-/** Tight window around the room shell so the cutaway walls & floor fill the stage. */
-export const ROOM_VIEW = { x: 86, y: 26, width: 828, height: 642 } as const;
+/** Tight window around the room shell so the cutaway walls & floor fill the stage BIG and crisp. */
+export const ROOM_VIEW = { x: 92, y: 34, width: 816, height: 626 } as const;
 
 export const ROOM_ASPECT = ROOM_VIEW.width / ROOM_VIEW.height;
 

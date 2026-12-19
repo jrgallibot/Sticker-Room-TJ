@@ -269,13 +269,6 @@ export const FrontPageInstallScreen: React.FC = () => {
             >
               📱 QR & Download
             </button>
-            <button
-              type="button"
-              onClick={() => store.setScreen('home')}
-              className="rounded-full px-3.5 py-1.5 text-xs font-extrabold text-[#5B425E] transition hover:bg-[#FEF9C3] hover:text-[#3B2354]"
-            >
-              🎨 Creative Studio
-            </button>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -477,7 +470,7 @@ export const FrontPageInstallScreen: React.FC = () => {
             {
               step: '3',
               title: 'Level Up Endlessly',
-              desc: 'Progress from Easy to Master & ∞ Endless worlds, draw custom stickers, and fuse rare pets!',
+              desc: 'Progress through Houses, Playgrounds, Shops, Cities & ∞ Endless isometric worlds with rich decorations!',
               stickerId: 'fusion-rainbow-cloud',
               bg: 'from-[#FEF9C3] to-[#FFFFFF]',
               badgeBg: 'bg-[#FDE047]',

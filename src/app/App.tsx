@@ -10,25 +10,7 @@ import { HomeDashboardScreen } from '@/features/home/HomeDashboardScreen';
 import { LevelPlayScreen } from '@/features/level-play/LevelPlayScreen';
 import { LevelMapScreen } from '@/features/level-play/LevelMapScreen';
 import {
-  MyRoomsScreen,
-  RoomCreationScreen,
-  ThemeSelectionScreen,
-} from '@/features/home/MyRoomsAndCreateScreens';
-import { RoomEditorScreen } from '@/features/room-editor/RoomEditorScreen';
-import {
-  StickerCollectionsScreen,
-  StickerLibraryScreen,
-} from '@/features/sticker-library/StickerLibraryAndAlbumScreens';
-import { DrawingStudioScreen } from '@/features/drawing-studio/DrawingStudioScreen';
-import { FusionLabScreen } from '@/features/fusion-lab/FusionLabScreen';
-import { StoryBuilderScreen } from '@/features/story-builder/StoryBuilderScreen';
-import {
-  AchievementsScreen,
-  DailyChallengesScreen,
-} from '@/features/challenges/ChallengesAndAchievementsScreens';
-import {
   PlayerProfileScreen,
-  SaveAndExportScreen,
   SettingsScreen,
 } from '@/features/home/ProfileSettingsExportScreens';
 
@@ -88,34 +70,10 @@ export const App: React.FC = () => {
         return <LevelPlayScreen />;
       case 'level-map':
         return <LevelMapScreen />;
-      case 'my-rooms':
-        return <MyRoomsScreen />;
-      case 'room-create':
-        return <RoomCreationScreen />;
-      case 'room-editor':
-        return <RoomEditorScreen />;
-      case 'sticker-library':
-        return <StickerLibraryScreen />;
-      case 'drawing-studio':
-        return <DrawingStudioScreen />;
-      case 'fusion-lab':
-        return <FusionLabScreen />;
-      case 'collections':
-        return <StickerCollectionsScreen />;
-      case 'challenges':
-        return <DailyChallengesScreen />;
-      case 'story-builder':
-        return <StoryBuilderScreen />;
-      case 'themes':
-        return <ThemeSelectionScreen />;
-      case 'achievements':
-        return <AchievementsScreen />;
       case 'profile':
         return <PlayerProfileScreen />;
       case 'settings':
         return <SettingsScreen />;
-      case 'save-export':
-        return <SaveAndExportScreen />;
       default:
         return <HomeDashboardScreen />;
     }

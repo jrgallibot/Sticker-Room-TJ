@@ -1,8 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, Lock, Play, Star } from 'lucide-react';
 import { useGameStore } from '@/stores/useGameStore';
-import { getDifficultyBadge, getLevelDefinition } from '@/engine/levels/levelEngine';
-import { ROOM_THEMES_BY_ID } from '@/assets/themes/roomThemes';
+import {
+  getDifficultyBadge,
+  getLevelDefinition,
+  getWorldCategoryBadge,
+} from '@/engine/levels/levelEngine';
+import type { WorldCategory } from '@/types';
 import { IsometricRoomBackdrop } from '@/components/IsometricRoomBackdrop';
 import { RoomViewport } from '@/components/RoomViewport';
 import { StickerRenderer } from '@/components/StickerRenderer';
@@ -12,12 +16,21 @@ export const LevelMapScreen: React.FC = () => {
   const store = useGameStore();
   // Always display at least 15 levels, plus 6 ahead of the player's current unlocked endless level!
   const [visibleCount, setVisibleCount] = useState(() =>
-    Math.max(15, store.highestUnlockedLevel + 6)
+    Math.max(18, store.highestUnlockedLevel + 6)
   );
+  const [categoryFilter, setCategoryFilter] = useState<WorldCategory | 'all'>('all');
 
   const levels = useMemo(
     () => Array.from({ length: visibleCount }, (_, idx) => getLevelDefinition(idx + 1)),
     [visibleCount]
+  );
+
+  const filteredLevels = useMemo(
+    () =>
+      categoryFilter === 'all'
+        ? levels
+        : levels.filter((l) => (l.worldCategory ?? 'house') === categoryFilter),
+    [categoryFilter, levels]
   );
 
   const totalStarsEarned = Object.values(store.levelCompletions).reduce(
@@ -37,9 +50,9 @@ export const LevelMapScreen: React.FC = () => {
             <ArrowLeft className="h-4 w-4" /> Home
           </button>
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#3B2354]">🏠 Sticker Room Map</h1>
+            <h1 className="font-display text-2xl font-bold text-[#3B2354]">🗺️ Decoration Worlds</h1>
             <p className="text-xs font-bold text-[#7C5B82]">
-              A brand-new isometric room in every level • Easy → Master → Endless ∞
+              Houses • Playgrounds • Shops • Cities • Endless Isometric Levels ∞
             </p>
           </div>
         </div>
@@ -52,12 +65,42 @@ export const LevelMapScreen: React.FC = () => {
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 p-4 sm:p-6">
+        {/* World Category Filter Chips */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'all', label: 'All Worlds', emoji: '✨', bg: '#FFFDF7' },
+              { id: 'house', ...getWorldCategoryBadge('house') },
+              { id: 'playground', ...getWorldCategoryBadge('playground') },
+              { id: 'shop', ...getWorldCategoryBadge('shop') },
+              { id: 'city', ...getWorldCategoryBadge('city') },
+              { id: 'outdoor', ...getWorldCategoryBadge('outdoor') },
+              { id: 'fantasy', ...getWorldCategoryBadge('fantasy') },
+            ] as const
+          ).map((chip) => {
+            const active = categoryFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setCategoryFilter(chip.id)}
+                style={active ? { backgroundColor: chip.bg } : undefined}
+                className={`kawaii-btn px-3 py-1.5 text-xs font-extrabold text-[#3B2354] ${
+                  active ? 'ring-2 ring-[#533C56]' : 'bg-white/85'
+                }`}
+              >
+                {chip.emoji} {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {levels.map((lvl) => {
+          {filteredLevels.map((lvl) => {
             const unlocked = lvl.levelNumber <= store.highestUnlockedLevel;
             const isCurrent = lvl.levelNumber === store.highestUnlockedLevel;
             const rec = store.levelCompletions[lvl.levelNumber];
-            const theme = ROOM_THEMES_BY_ID[lvl.themeId];
+            const wBadge = getWorldCategoryBadge(lvl.worldCategory);
             const badge = getDifficultyBadge(lvl.difficulty);
 
             return (
@@ -79,14 +122,14 @@ export const LevelMapScreen: React.FC = () => {
                     <span className="flex h-7 w-7 items-center justify-center rounded-xl border-2 border-[#533C56] bg-[#FEF08A] text-xs">
                       {lvl.levelNumber}
                     </span>
-                    <span>{theme?.iconEmoji}</span>
+                    <span>{wBadge.emoji}</span>
                     <span className="truncate max-w-[140px]">{lvl.title}</span>
                   </span>
                   <span
-                    style={{ backgroundColor: badge.bg }}
+                    style={{ backgroundColor: wBadge.bg }}
                     className="shrink-0 rounded-full border border-[#533C56] px-2 py-0.5 text-[10px] font-extrabold text-[#3B2354]"
                   >
-                    {badge.emoji} {lvl.isProcedural ? '∞ Endless' : badge.label}
+                    {wBadge.label} • {lvl.isProcedural ? '∞' : badge.label}
                   </span>
                 </div>
 

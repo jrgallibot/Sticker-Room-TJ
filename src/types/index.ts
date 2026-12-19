@@ -38,10 +38,19 @@ export interface LevelStickerTarget {
   zone: 'floor' | 'left-wall' | 'right-wall' | 'rug' | 'ceiling';
 }
 
+export type WorldCategory =
+  | 'house'
+  | 'playground'
+  | 'city'
+  | 'shop'
+  | 'outdoor'
+  | 'fantasy';
+
 export interface RoomLevelDefinition {
   levelNumber: number;
   title: string;
   subtitle: string;
+  worldCategory?: WorldCategory;
   themeId: RoomThemeId;
   customization: RoomCustomization;
   difficulty: LevelDifficulty;
@@ -141,6 +150,12 @@ export type RoomArchitectureStyle =
   | 'pastel-bedroom'
   | 'tiled-spa'
   | 'sweet-cafe'
+  | 'cozy-kitchen'
+  | 'sunny-playground'
+  | 'mini-city'
+  | 'flower-shop'
+  | 'music-studio'
+  | 'toy-arcade-shop'
   | 'zen-garden'
   | 'space-deck'
   | 'fairy-sunroom'

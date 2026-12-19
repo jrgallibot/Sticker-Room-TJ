@@ -1,10 +1,12 @@
 import type { StickerCategory, StickerDefinition } from '@/types';
 import { CORE_STICKERS } from './coreStickers';
 import { FUSION_STICKERS } from './fusionStickers';
+import { WORLD_STICKERS } from './worldStickers';
 
 export const BUILTIN_STICKERS: StickerDefinition[] = [
   ...CORE_STICKERS,
   ...FUSION_STICKERS,
+  ...WORLD_STICKERS,
 ];
 
 export const BUILTIN_STICKERS_BY_ID: Record<string, StickerDefinition> = BUILTIN_STICKERS.reduce(
