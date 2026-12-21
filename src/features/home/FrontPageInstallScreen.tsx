@@ -24,73 +24,28 @@ import { StickerRenderer } from '@/components/StickerRenderer';
 import { BUILTIN_STICKERS_BY_ID } from '@/assets/stickers';
 import { IsometricRoomBackdrop } from '@/components/IsometricRoomBackdrop';
 import { RoomViewport } from '@/components/RoomViewport';
-import { surfaceAt, surfaceSkewDeg } from '@/engine/room/roomSpace';
-import { ROOM_THEMES_BY_ID } from '@/assets/themes/roomThemes';
+import { getLevelDefinition } from '@/engine/levels/levelEngine';
+import { stickerFrameStyle } from '@/engine/room/roomSpace';
 import { soundService } from '@/services/soundService';
-import type { RoomThemeId } from '@/types';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const APK_RELATIVE_PATH = '/downloads/tj-sticktopia.apk';
+const APP_VERSION = '1.2.0';
+const APK_RELATIVE_PATH = `/downloads/tj-sticktopia.apk?v=${APP_VERSION}`;
 
-const HERO_SHOWCASE_ROOMS: Array<{
-  themeId: RoomThemeId;
+const HERO_SHOWCASE_LEVELS: Array<{
+  levelNumber: number;
   label: string;
   emoji: string;
-  stickers: Array<{ id: string; x: number; y: number; w: number; anim?: 'bounce' | 'float' | 'sparkle' | 'none' }>;
 }> = [
-  {
-    themeId: 'dream-bedroom',
-    label: 'Bedroom',
-    emoji: '🛏️',
-    stickers: [
-      { id: 'fluffy-rug', x: 50, y: 69, w: 20, anim: 'none' },
-      { id: 'lavender-armchair', x: 35, y: 58, w: 14, anim: 'none' },
-      { id: 'polaroid-photo', x: 31, y: 38, w: 9, anim: 'none' },
-      { id: 'potted-monstera', x: 65, y: 60, w: 10, anim: 'none' },
-      { id: 'mochi-cat', x: 50, y: 63, w: 12, anim: 'bounce' },
-    ],
-  },
-  {
-    themeId: 'candy-world',
-    label: 'Candy Café',
-    emoji: '🍭',
-    stickers: [
-      { id: 'fluffy-rug', x: 50, y: 69, w: 19, anim: 'none' },
-      { id: 'cozy-desk', x: 37, y: 58, w: 15, anim: 'none' },
-      { id: 'pastel-rainbow', x: 31, y: 37, w: 13, anim: 'float' },
-      { id: 'berry-cupcake', x: 35, y: 53, w: 8, anim: 'bounce' },
-      { id: 'boba-tea', x: 42, y: 54, w: 7, anim: 'none' },
-      { id: 'shiba-pup', x: 53, y: 65, w: 12, anim: 'bounce' },
-    ],
-  },
-  {
-    themeId: 'underwater-kingdom',
-    label: 'Sea Spa',
-    emoji: '🐚',
-    stickers: [
-      { id: 'bubble-bathtub', x: 39, y: 59, w: 16, anim: 'sparkle' },
-      { id: 'bath-ducky', x: 39, y: 54, w: 8, anim: 'bounce' },
-      { id: 'mini-bookshelf', x: 64, y: 56, w: 11, anim: 'none' },
-      { id: 'crystal-gem', x: 66, y: 70, w: 8, anim: 'sparkle' },
-      { id: 'star-princess', x: 52, y: 66, w: 11, anim: 'float' },
-    ],
-  },
-  {
-    themeId: 'space-adventure',
-    label: 'Space',
-    emoji: '🚀',
-    stickers: [
-      { id: 'retro-rocket', x: 66, y: 60, w: 11, anim: 'float' },
-      { id: 'pastel-ufo', x: 31, y: 35, w: 12, anim: 'float' },
-      { id: 'crescent-moon', x: 45, y: 28, w: 9, anim: 'sparkle' },
-      { id: 'beep-robot', x: 51, y: 63, w: 11, anim: 'bounce' },
-      { id: 'fusion-space-cat', x: 39, y: 70, w: 11, anim: 'float' },
-    ],
-  },
+  { levelNumber: 4, label: 'City & Parking', emoji: '🏙️' },
+  { levelNumber: 2, label: 'Park Island', emoji: '🛝' },
+  { levelNumber: 3, label: 'Bakery & Café', emoji: '🧁' },
+  { levelNumber: 9, label: 'Beach Lagoon', emoji: '🏖️' },
+  { levelNumber: 1, label: 'Dream Apt', emoji: '🏠' },
 ];
 
 export const FrontPageInstallScreen: React.FC = () => {
@@ -236,8 +191,11 @@ export const FrontPageInstallScreen: React.FC = () => {
     downloadSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const activeShowcase = HERO_SHOWCASE_ROOMS[showcaseIdx];
-  const showcaseTheme = ROOM_THEMES_BY_ID[activeShowcase.themeId];
+  const activeShowcaseMeta = HERO_SHOWCASE_LEVELS[showcaseIdx];
+  const activeShowcaseLevel = useMemo(
+    () => getLevelDefinition(activeShowcaseMeta.levelNumber),
+    [activeShowcaseMeta.levelNumber]
+  );
   const livingAllowed = false;
 
   return (
@@ -315,7 +273,7 @@ export const FrontPageInstallScreen: React.FC = () => {
             <div className="flex flex-col items-start gap-4">
               <div className="inline-flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#5B425E] bg-[#FEF08A] px-3.5 py-1 text-xs font-extrabold text-[#3B2354] shadow-[0_2px_0_#5B425E]">
-                  <Sparkles className="h-3.5 w-3.5" /> v1.1.0 • Endless Cozy Levels
+                  <Sparkles className="h-3.5 w-3.5" /> v{APP_VERSION} • City Parking & Open-Air Worlds
                 </span>
                 <span className="rounded-full border-2 border-[#C4B5FD] bg-white px-3 py-1 text-xs font-extrabold text-[#7C5B82]">
                   Ages 6+ • Free & Offline
@@ -323,16 +281,16 @@ export const FrontPageInstallScreen: React.FC = () => {
               </div>
 
               <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#3B2354] sm:text-5xl lg:text-[3.4rem]">
-                Peel it. Place it.
+                Peel it. Guess it.
                 <br />
                 <span className="bg-gradient-to-r from-[#9F7AEA] via-[#EC4899] to-[#F59E0B] bg-clip-text text-transparent">
-                  Bring it to life!
+                  Build every world!
                 </span>
               </h1>
 
               <p className="max-w-lg text-base font-bold leading-relaxed text-[#5B425E]/90 sm:text-lg">
-                Decorate dreamy isometric rooms from simple to hard, guess where each adorable
-                living sticker belongs, draw your own stickers, and fuse rare surprises!
+                Decorate 3D isometric City Parking Lots, Sunny Park Islands, Bakeries, Beaches,
+                Snow Villages & Cozy Houses — beat the difficulty timer with auto-save & resume!
               </p>
 
               {/* Primary Action Buttons */}
@@ -361,8 +319,11 @@ export const FrontPageInstallScreen: React.FC = () => {
 
               {/* Clean Feature Trust Pills */}
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#5B425E]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF08A] px-3 py-1">
+                  ⏱️ Difficulty Timer
+                </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#EDE9FE] px-3 py-1">
-                  <Music className="h-3.5 w-3.5 text-[#9F7AEA]" /> Cozy Music
+                  💾 Auto-Save on Exit
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-3 py-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" /> Kid-Safe • No Ads
@@ -373,43 +334,49 @@ export const FrontPageInstallScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Interactive Live Isometric Room Showcase */}
+            {/* Right Interactive Live Isometric World Showcase */}
             <div className="relative flex flex-col items-center gap-3">
               <div className="group relative w-full">
-              <RoomViewport
-                onClick={handlePlayNow}
-                className="w-full cursor-pointer rounded-[1.75rem] border-[3px] border-[#5B425E] bg-white shadow-[0_10px_0_rgba(91,66,94,0.18)] transition hover:scale-[1.01]"
-              >
-                <IsometricRoomBackdrop
-                  themeId={activeShowcase.themeId}
-                  customization={showcaseTheme.defaults}
-                />
-                {activeShowcase.stickers.map((item) => {
-                  const def = BUILTIN_STICKERS_BY_ID[item.id];
-                  if (!def) return null;
-                  const roomX = (item.x / 100) * 1000;
-                  const roomY = (item.y / 100) * 700;
-                  const skew = surfaceSkewDeg(surfaceAt(roomX, roomY));
-                  return (
-                    <div
-                      key={item.id}
-                      style={{
-                        left: `${item.x}%`,
-                        top: `${item.y}%`,
-                        width: `${item.w}%`,
-                        transform: `translate(-50%, -50%) skewY(${skew}deg)`,
-                      }}
-                      className="pointer-events-none absolute"
-                    >
-                      <StickerRenderer
-                        sticker={def}
-                        animation={item.anim ?? 'none'}
-                        livingEnabled={livingAllowed}
-                      />
-                    </div>
-                  );
-                })}
-              </RoomViewport>
+                <RoomViewport
+                  onClick={handlePlayNow}
+                  className="w-full cursor-pointer rounded-[1.75rem] border-[3px] border-[#5B425E] bg-[#FFF8EC] shadow-[0_10px_0_rgba(91,66,94,0.18)] transition hover:scale-[1.01]"
+                >
+                  <IsometricRoomBackdrop
+                    themeId={activeShowcaseLevel.themeId}
+                    customization={activeShowcaseLevel.customization}
+                    transparentBackdrop={true}
+                  />
+                  {activeShowcaseLevel.targets.map((item) => {
+                    const def = BUILTIN_STICKERS_BY_ID[item.stickerId];
+                    if (!def) return null;
+                    const isWall = item.zone === 'left-wall' || item.zone === 'right-wall';
+                    const frame = stickerFrameStyle({
+                      x: item.x,
+                      y: item.y,
+                      width: item.width,
+                      height: item.height,
+                      rotation: item.rotation,
+                      zone: item.zone,
+                    });
+                    return (
+                      <div
+                        key={item.targetId}
+                        style={{ ...frame, zIndex: item.zIndex + 10 }}
+                        className="pointer-events-none absolute"
+                      >
+                        <div className="h-full w-full" style={{ transform: `scaleX(${item.scaleX})` }}>
+                          <StickerRenderer
+                            sticker={def}
+                            animation="none"
+                            livingEnabled={false}
+                            dieCut={true}
+                            flatOnWall={isWall}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </RoomViewport>
                 <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border-2 border-[#5B425E] bg-[#FEF08A] px-3.5 py-1 text-xs font-extrabold text-[#3B2354] shadow-sm transition group-hover:scale-105">
                   <Play className="h-3.5 w-3.5 fill-[#3B2354]" /> Tap to Play
                 </div>
@@ -419,16 +386,16 @@ export const FrontPageInstallScreen: React.FC = () => {
               <div className="pointer-events-none absolute -bottom-3 -left-3 hidden h-20 w-20 sm:block">
                 <StickerRenderer
                   sticker={BUILTIN_STICKERS_BY_ID['mochi-cat']}
-                  animation="bounce"
-                  livingEnabled={livingAllowed}
+                  animation="none"
+                  livingEnabled={false}
                 />
               </div>
 
               {/* Interactive World Preview Pills */}
               <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {HERO_SHOWCASE_ROOMS.map((rm, idx) => (
+                {HERO_SHOWCASE_LEVELS.map((rm, idx) => (
                   <button
-                    key={rm.themeId}
+                    key={rm.levelNumber}
                     type="button"
                     onClick={() => {
                       setShowcaseIdx(idx);
@@ -453,25 +420,25 @@ export const FrontPageInstallScreen: React.FC = () => {
           {[
             {
               step: '1',
-              title: 'Peel a Cute Sticker',
-              desc: 'Pick adorable pets, pastel beds, plants, cupcakes & magic decor right from the bottom tray.',
-              stickerId: 'lavender-armchair',
+              title: 'Peel 3D Stickers with Tweezers',
+              desc: 'Pick 3D cars, bakery counters, park slides, cozy beds & cute pets straight from the sticker tray.',
+              stickerId: 'pastel-car',
               bg: 'from-[#EDE9FE] to-[#FFFFFF]',
               badgeBg: 'bg-[#C4B5FD]',
             },
             {
               step: '2',
-              title: 'Guess & Snap to Place',
-              desc: 'Find the cozy spot where each item belongs — hear a crystal chime & watch it come to life!',
-              stickerId: 'marshmallow-bunny',
+              title: 'Guess Spots & Beat the Timer',
+              desc: 'Predict where each item belongs before time runs out! Auto-hint helps after 3 tries & progress auto-saves on exit.',
+              stickerId: 'bakery-counter',
               bg: 'from-[#FCE7F3] to-[#FFFFFF]',
               badgeBg: 'bg-[#F9A8D4]',
             },
             {
               step: '3',
-              title: 'Level Up Endlessly',
-              desc: 'Progress through Houses, Playgrounds, Shops, Cities & ∞ Endless isometric worlds with rich decorations!',
-              stickerId: 'fusion-rainbow-cloud',
+              title: 'Explore Open-Air & Endless Worlds',
+              desc: 'Unlock City Parking Lots, Park Islands, Bakeries, Beaches, Snow Forests, Houses & ∞ Endless isometric levels!',
+              stickerId: 'park-slide',
               bg: 'from-[#FEF9C3] to-[#FFFFFF]',
               badgeBg: 'bg-[#FDE047]',
             },
@@ -642,10 +609,10 @@ export const FrontPageInstallScreen: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="font-display text-xl font-bold text-[#3B2354]">
-                        Android App (APK v1.1.0)
+                        Android App (APK v{APP_VERSION})
                       </h3>
                       <p className="text-xs font-bold text-[#5B425E]/80">
-                        Direct Native APK • Cozy Music • Works 100% Offline
+                        Latest Native APK • City & Open-Air Worlds • Auto-Save • 100% Offline
                       </p>
                     </div>
                   </div>
@@ -672,7 +639,7 @@ export const FrontPageInstallScreen: React.FC = () => {
                 <div className="flex flex-wrap gap-2.5">
                   <a
                     href={APK_RELATIVE_PATH}
-                    download="TJ-Sticktopia-v1.1.0.apk"
+                    download={`TJ-Sticktopia-v${APP_VERSION}.apk`}
                     onClick={(e) => {
                       if (!apkAvailable) {
                         e.preventDefault();
@@ -770,7 +737,7 @@ export const FrontPageInstallScreen: React.FC = () => {
       {/* COZY KID-SAFE FOOTER */}
       <footer className="border-t-2 border-[#E9D5FF] bg-[#FFFBF4]/90 px-4 py-4 text-center text-xs font-bold text-[#7C5B82]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-          <span>✨ TJ Sticktopia v1.1.0 — Build. Stick. Play.</span>
+          <span>✨ TJ Sticktopia v{APP_VERSION} — Build. Stick. Play.</span>
           <span>🛡️ Safe for Ages 6+ • No Ads • No Public Chat • Private Offline Storage</span>
         </div>
       </footer>
